@@ -399,6 +399,96 @@ BREAST_SIZES = [
     "extreme hyper breasts",
 ]
 
+# Canonical Danbooru / e621 / Pony Diffusion V6 XL tags for breast sizes
+# (Pony uses flat -> small -> medium -> large -> huge -> gigantic -> hyper, not prose phrases)
+BREAST_SIZE_PONY = {
+    "flat chest": "flat chest",
+    "tiny breasts": "flat chest, small breasts",
+    "petite breasts": "small breasts",
+    "small breasts": "small breasts",
+    "medium breasts": "medium breasts",
+    "large breasts": "large breasts",
+    "big breasts": "large breasts",
+    "huge breasts": "huge breasts",
+    "massive breasts": "huge breasts, gigantic breasts",
+    "enormous breasts": "gigantic breasts",
+    "gigantic breasts": "gigantic breasts",
+    "colossal breasts": "gigantic breasts, hyper breasts",
+    "hyper breasts": "hyper breasts",
+    "hyper gigantic breasts": "gigantic breasts, hyper breasts",
+    "breasts larger than her head": "gigantic breasts, breasts bigger than head",
+    "breasts twice as large as her head": "gigantic breasts, hyper breasts, oversized breasts",
+    "breasts so large they rest on her thighs when standing": "hyper breasts, gigantic breasts, heavy breasts, sagging breasts",
+    "impossibly large breasts": "hyper breasts, gigantic breasts, oversized breasts",
+    "extreme hyper breasts": "hyper breasts, gigantic breasts, oversized breasts, heavy breasts",
+}
+
+BREAST_SHAPE_PONY = {
+    "saggy breasts": "sagging breasts",
+    "bouncy breasts": "bouncing breasts",
+    "hanging breasts": "hanging breasts, sagging breasts",
+}
+
+BODY_TYPE_PONY = {
+    "slim body": "slim",
+    "curvy body": "curvy",
+    "voluptuous body": "curvy, voluptuous",
+    "hourglass figure": "hourglass figure, narrow waist, wide hips",
+    "athletic body": "athletic, toned",
+    "fit body": "athletic, fit",
+    "petite body": "petite",
+    "tall body": "tall",
+    "plus size body": "plump, chubby",
+    "overweight body": "chubby, plump, wide hips",
+    "obese body": "bbw, obese, plump",
+    "chubby body": "chubby, plump",
+    "plump body": "plump",
+    "soft body": "plump, soft",
+    "muscular body": "muscular",
+    "lean body": "lean, slim",
+    "pear shaped body": "wide hips, thick thighs",
+    "apple shaped body": "plump, chubby",
+    "thicc": "thick thighs, wide hips, curvy",
+    "soft thick": "plump, thick thighs, curvy",
+    "petite curvy": "petite, curvy",
+    "slim thick": "narrow waist, wide hips, thick thighs",
+    "curvy thick": "curvy, thick thighs, wide hips",
+    "flat figured": "slim, slender",
+}
+
+BUTT_FEATURE_PONY = {
+    "big ass": "huge ass",
+    "bubble butt": "bubble butt, huge ass",
+    "plump butt": "huge ass, wide hips",
+    "round butt": "round ass",
+    "tight butt": "firm ass",
+    "perky butt": "perky ass",
+    "butt up": "ass up",
+    "booty focus": "ass focus",
+}
+
+SOLO_NSFW_PONY = {
+    "masturbating": "masturbation",
+    "fingering herself": "female masturbation, fingering",
+    "fingering himself": "male masturbation, anal fingering",
+    "rubbing clit": "clitoris stimulation, masturbation",
+    "stroking cock": "male masturbation, handjob",
+    "touching herself": "female masturbation",
+    "touching himself": "male masturbation",
+    "using a dildo": "dildo, object insertion",
+    "riding a dildo": "dildo riding, dildo",
+    "using a vibrator": "vibrator, masturbation",
+    "using butt plug": "butt plug, anal object insertion",
+    "sitting on dildo": "dildo riding, dildo",
+    "spreading pussy": "spread pussy",
+    "spreading ass": "spread ass",
+    "self groping": "groping own breasts",
+    "squeezing own breasts": "grabbing own breasts",
+    "playing with nipples": "nipple tweak",
+    "panties wedged between pussy, looking over her shoulder": "wedgie, panties aside, looking back, from behind",
+    "ahegao from pleasure": "ahegao",
+}
+
 # Body-category → forced body_type + breast_size when using random subject folders
 # (thin / fit / chubby / obese sub-dirs under images/random_girl/ and images/random_man/)
 BODY_CATEGORY_OPTIONS = ["None", "Random", "thin", "fit", "chubby", "obese"]
@@ -2713,12 +2803,16 @@ class CR_Pony_Subject:
             ht = _hair_tag(r_h_color, r_h_style, r_hlen)
             if ht:
                 tags.append(ht)
-            for v in (r_body, r_skin, r_face, r_eyes, r_bsize, r_bshape, r_nip, r_leg, r_butt, r_pubic, r_expr):
+            p_body = BODY_TYPE_PONY.get(r_body, r_body) if r_body else ""
+            p_bsize = BREAST_SIZE_PONY.get(r_bsize, r_bsize) if r_bsize else ""
+            p_bshape = BREAST_SHAPE_PONY.get(r_bshape, r_bshape) if r_bshape else ""
+            p_butt = BUTT_FEATURE_PONY.get(r_butt, r_butt) if r_butt else ""
+            for v in (p_body, r_skin, r_face, r_eyes, p_bsize, p_bshape, r_nip, r_leg, p_butt, r_pubic, r_expr):
                 if v:
                     tags.append(v)
             wear = []
             if r_clothing:
-                wear.append(r_clothing)
+                wear.append(_pony_clothing_tags(r_clothing))
             if r_head:
                 wear.append(r_head)
             if r_shoes:
@@ -2728,9 +2822,9 @@ class CR_Pony_Subject:
             if wear:
                 tags.extend(wear)
             if r_pose:
-                tags.append(r_pose)
+                tags.append(_pony_pose_tags(r_pose))
             if r_solo:
-                tags.append(r_solo)
+                tags.append(SOLO_NSFW_PONY.get(r_solo, r_solo))
             if r_cum:
                 tags.append(r_cum)
             if r_cstate:
@@ -2757,16 +2851,8 @@ class CR_Pony_Subject:
                 tags.append(extra_clothing_tags.strip())
             if custom_tags.strip():
                 tags.append(custom_tags.strip())
-            # clean
-            out = []
-            seen = set()
-            for t in tags:
-                t = str(t).strip().strip(",")
-                if not t or t.lower() in seen:
-                    continue
-                seen.add(t.lower())
-                out.append(t)
-            return (", ".join(out),)
+            # clean and deduplicate individual comma-separated tags
+            return (_pony_dedupe_tags(tags),)
 
         # --- FLUX NATURAL LANGUAGE MODE ---
         noun = "woman" if r_gender in ("female", "futa") else "man" if r_gender == "male" else "person"
@@ -3381,6 +3467,147 @@ SCENARIOS_FOURSOME = [
     "four people on a large bed in two adjacent pairs swapping partners across the center of the mattress, photographed from a wide high angle with open bedsheet visible around each person so all four torsos and legs stay clearly distinct",
     "four people on a large bed: one person lies in the center receiving oral sex and touching from two partners positioned at their hips and side while a fourth partner leans in to kiss them, photographed from a wide elevated angle with all four heads clearly visible",
 ]
+
+# Compact Danbooru / e621 / Pony tag equivalents for every Flux-detailed scenario above.
+# Built positionally alongside each SCENARIOS_* list so Pony gets clean tags instead of truncated prose.
+_SCENARIOS_PONY_MAP_PARTS = (
+    (SCENARIOS_SOLO, [
+        "lying on back, spread legs, female masturbation, fingering, on bed",
+        "sitting on bed, spread legs, female masturbation, clitoris stimulation",
+        "all fours, arched back, female masturbation, fingering, looking back, from behind, on bed",
+        "standing, shower, wet, water, female masturbation, fingering",
+        "lying on stomach, pillow under hips, female masturbation, on bed",
+        "sitting, armchair, spread legs, female masturbation, clitoris stimulation",
+        "shower, wet, pressed against glass, breasts on glass, through glass",
+        "shower, wet, pressed against glass, side view, through glass",
+        "shower, wet, bent over, breasts on glass, from outside, through glass",
+        "standing, full-length mirror, reflection, female masturbation",
+        "pressed against mirror, breasts on glass, full-length mirror, reflection",
+        "bent over, bathroom sink, arched back, mirror, from behind",
+        "sitting on kitchen counter, spread legs, kitchen",
+        "straddling sofa armrest, sofa, sitting",
+        "sitting on washing machine, spread legs, laundry room",
+        "lying on back, on bed, spread legs, holding own legs, presenting",
+        "kneeling, top-down bottom-up, spread ass, looking back, from behind, on bed",
+        "lying on back, oiled skin, glossy skin, towel, female masturbation",
+        "standing, wet skin, open towel, after shower, bathroom",
+        "sitting, office chair, desk, skirt lift, hand under skirt, female masturbation",
+        "car interior, sitting, unbuttoned jeans, hand in panties, female masturbation",
+        "on bed, spread legs, female masturbation, caught, doorway, voyeur",
+        "voyeur, peeking through door, on bed, framing",
+        "mirror selfie, holding phone, nude, full-length mirror, voyeur in reflection",
+        "kneeling, on bed, looking back, from behind, wedgie, panties aside",
+    ]),
+    (SCENARIOS_SOLO_TOYS, [
+        "dildo, vaginal object insertion, lying on back, spread legs, on bed",
+        "dildo riding, suction cup dildo, kneeling, on bed",
+        "dildo, vaginal object insertion, sitting on bed, spread legs",
+        "dildo, deep vaginal insertion, lying on back, spread legs, on bed",
+        "dildo, anal object insertion, all fours, from behind, on bed",
+        "dildo riding, anal object insertion, suction cup dildo, sitting on bed",
+        "dildo, anal object insertion, lying on side, on bed",
+        "vibrator, clitoris stimulation, female masturbation, armchair, spread legs",
+        "vibrator, clitoris stimulation, female masturbation, lying on back, spread legs, on bed",
+        "wand vibrator, clitoris stimulation, female masturbation, lying on back, on bed",
+        "vibrator, standing, foot on chair, skirt lift, female masturbation",
+        "wand vibrator, butt plug, anal object insertion, lying on back, spread legs, on bed",
+        "butt plug, anal object insertion, lying on back, spread legs, holding own legs, on bed",
+        "butt plug, anal object insertion, kneeling, looking back, from behind",
+        "butt plug, anal object insertion, all fours, from behind, on bed",
+        "dragon dildo, oversized dildo, vaginal object insertion, lying on back, spread legs, on bed",
+        "dragon dildo, oversized dildo, anal object insertion, all fours, from behind, on bed",
+        "dragon dildo, oversized dildo, dildo riding, kneeling, on bed",
+        "sex machine, fucking machine, vaginal object insertion, reclining, spread legs",
+        "sex machine, fucking machine, anal object insertion, all fours, on bed",
+        "sybian, ride-on vibrator, sitting, spread legs, female masturbation",
+    ]),
+    (SCENARIOS_STRAIGHT, [
+        "hetero, vaginal, sex from behind, doggy style, all fours, on bed",
+        "hetero, vaginal, bent over table, sex from behind, standing sex",
+        "hetero, vaginal, standing sex, sex from behind, embrace",
+        "hetero, vaginal, missionary, lying on back, spread legs, on bed",
+        "hetero, vaginal, missionary, legs over shoulders, standing sex, on bed",
+        "hetero, vaginal, mating press, legs up, missionary, on bed",
+        "hetero, vaginal, cowgirl position, girl on top, on bed",
+        "hetero, vaginal, reverse cowgirl, looking back, on bed",
+        "hetero, vaginal, lotus position, sitting sex, straddling, on bed",
+        "hetero, anal, sex from behind, doggy style, all fours, on bed",
+        "hetero, anal, legs up, lying on back, on bed",
+        "hetero, anal, prone bone, lying on stomach, on bed",
+        "hetero, anal, top-down bottom-up, sex from behind, on bed",
+        "hetero, fellatio, blowjob, kneeling, standing, hand on shaft",
+        "hetero, fellatio, blowjob, lying on back, kneeling between legs, on bed",
+        "hetero, cunnilingus, lying on back, spread legs, kneeling, on bed",
+        "hetero, irrumatio, head hanging off bed, fellatio, on bed",
+        "hetero, facesitting, cunnilingus, on bed",
+        "hetero, clothed sex, skirt lift, panties aside, vaginal, on bed",
+        "hetero, car interior, fingering, night, streetlight",
+    ]),
+    (SCENARIOS_LESBIAN, [
+        "yuri, 2girls, lying on top, chest to chest, nude, on bed",
+        "yuri, 2girls, cuddling, lying on side, nude, on bed",
+        "yuri, 2girls, cunnilingus, lying on back, spread legs, on bed",
+        "yuri, 2girls, tribbing, scissoring, on bed",
+        "yuri, 2girls, kissing, kneeling, fingering, on bed",
+        "yuri, 2girls, cunnilingus, sitting on bed, kneeling",
+        "yuri, 2girls, 69, mutual cunnilingus, lying on side, on bed",
+        "yuri, 2girls, standing, tribbing, thigh grinding",
+        "yuri, 2girls, standing, pinned against wall, kissing, tribbing",
+        "yuri, 2girls, facesitting, cunnilingus, sitting on chair",
+        "yuri, 2girls, bathtub, wet, fingering",
+    ]),
+    (SCENARIOS_LESBIAN_TOYS, [
+        "yuri, 2girls, strap-on, vaginal, doggy style, sex from behind, on bed",
+        "yuri, 2girls, strap-on, vaginal, missionary, on bed",
+        "yuri, 2girls, strap-on, prone bone, lying on stomach, on bed",
+        "yuri, 2girls, strap-on, standing sex, sitting on bed",
+        "yuri, 2girls, double-ended dildo, kneeling, facing each other, on bed",
+        "yuri, 2girls, double-ended dildo, lying on back, spread legs, on bed",
+        "yuri, 2girls, wand vibrator, clitoris stimulation, lying on back, on bed",
+        "yuri, 2girls, vibrator, kissing, sitting on bed",
+        "yuri, 2girls, dildo, vaginal object insertion, lying on back, spread legs, on bed",
+        "yuri, 2girls, dildo, vaginal object insertion, all fours, from behind, on bed",
+        "yuri, 2girls, butt plug, anal object insertion, all fours, from behind, on bed",
+    ]),
+    (SCENARIOS_GAY, [
+        "yaoi, 2boys, anal, doggy style, sex from behind, all fours, on bed",
+        "yaoi, 2boys, anal, legs up, lying on back, on bed",
+        "yaoi, 2boys, anal, spooning, lying on side, on bed",
+        "yaoi, 2boys, anal, reverse cowboy, straddling, on bed",
+        "yaoi, 2boys, fellatio, blowjob, kneeling, standing",
+        "yaoi, 2boys, 69, mutual fellatio, lying on side, on bed",
+        "yaoi, 2boys, anal, bent over table, standing sex, sex from behind",
+        "yaoi, 2boys, shower, wet, fellatio, kneeling",
+        "yaoi, 2boys, anal, prone bone, lying on stomach, on bed",
+        "yaoi, 2boys, anal, sitting sex, straddling, chair",
+        "yaoi, 2boys, anal, standing sex, against wall, sex from behind",
+        "yaoi, 2boys, thigh sex, standing, from behind",
+    ]),
+    (SCENARIOS_THREESOME, [
+        "threesome, FFM, vaginal, cunnilingus, facesitting, on bed",
+        "threesome, MFM, spit roast, all fours, vaginal, fellatio, on bed",
+        "threesome, FFM, cowgirl position, facesitting, on bed",
+        "threesome, MFM, spit roast, all fours, vaginal, fellatio, on bed",
+        "threesome, MFM, standing sex, kissing, sex from behind",
+        "threesome, FFM, sitting sex, couch, kneeling",
+        "threesome, double fellatio, kneeling, sitting on bed",
+        "threesome, group sex, vaginal, oral sex, on bed",
+    ]),
+    (SCENARIOS_FOURSOME, [
+        "group sex, foursome, two couples, sex, on bed",
+        "group sex, foursome, oral sex, sex, on bed",
+        "group sex, foursome, orgy, kneeling, on bed",
+        "group sex, foursome, two couples, couch, floor, living room",
+        "group sex, foursome, partner swap, orgy, on bed",
+        "group sex, foursome, group oral, kissing, on bed",
+    ]),
+)
+
+SCENARIOS_PONY = {}
+for _sc_flux_list, _sc_pony_list in _SCENARIOS_PONY_MAP_PARTS:
+    _sc_items = [x for x in _sc_flux_list if x not in ("Random", "None")]
+    for _fx, _pn in zip(_sc_items, _sc_pony_list):
+        SCENARIOS_PONY[_fx] = _pn
 
 
 
@@ -4041,13 +4268,211 @@ def _build_subject_ref_lines(subjects, use_flags, keep_face_hair):
 
 
 
+# --- PONY TAG COMPRESSION HELPERS ---
+
+_PONY_PHRASE_MAPS = sorted(
+    [
+        *BREAST_SIZE_PONY.items(),
+        *BREAST_SHAPE_PONY.items(),
+        *BODY_TYPE_PONY.items(),
+        *BUTT_FEATURE_PONY.items(),
+        *SOLO_NSFW_PONY.items(),
+    ],
+    key=lambda kv: len(kv[0]),
+    reverse=True,
+)
+
+_PONY_LOC_PATTERNS = (
+    (r"\blove hotel\b", "love hotel"),
+    (r"\bhotel\b", "hotel room"),
+    (r"\bbedroom\b", "bedroom"),
+    (r"\bdressing room\b", "dressing room"),
+    (r"\bbathroom\b", "bathroom"),
+    (r"\bshower\b", "shower"),
+    (r"\bbathtub\b", "bathtub"),
+    (r"\bkitchen\b", "kitchen"),
+    (r"\bliving room\b", "living room"),
+    (r"\bdining\b", "dining room"),
+    (r"\boffice\b", "office"),
+    (r"\blocker room\b", "locker room"),
+    (r"\bwhite backdrop\b|\bseamless white\b|\bwhite background\b", "white background"),
+    (r"\bplain backdrop\b|\bsimple background\b", "simple background"),
+    (r"\bstudio\b", "photo studio"),
+    (r"\belevator\b", "elevator"),
+    (r"\bcar\b|\bback seat\b|\bdriver's seat\b", "car interior"),
+    (r"\brooftop\b", "rooftop"),
+    (r"\bpoolside\b|\bpool\b", "poolside"),
+    (r"\bbeach\b", "beach"),
+    (r"\bwooded\b|\bforest\b|\bwoods\b", "forest"),
+    (r"\bgarden\b", "garden"),
+    (r"\bpark\b", "park"),
+    (r"\burban\b|\bcity\b|\bstreet\b", "city street"),
+    (r"\bindustrial\b", "industrial"),
+    (r"\bwindow\b", "window"),
+    (r"\bmirror\b", "mirror"),
+    (r"\bbed\b|\bmattress\b|\bheadboard\b", "bed"),
+    (r"\bcouch\b|\bsofa\b", "couch"),
+    (r"\bnight\b", "night"),
+    (r"\bdaylight\b|\bsunlight\b", "daylight"),
+    (r"\boutdoors?\b", "outdoors"),
+    (r"\bindoors?\b", "indoors"),
+)
+
+_PONY_POSE_PATTERNS = (
+    (r"\ball fours\b|\bhands and knees\b", "all fours"),
+    (r"\blying on (?:her |his |their )?stomach\b|\bface down\b|\bprone\b", "lying on stomach"),
+    (r"\blying (?:flat )?on (?:her |his |their )?back\b|\bsupine\b", "lying on back"),
+    (r"\blying on (?:her |his |their )?side\b", "lying on side"),
+    (r"\blying\b", "lying"),
+    (r"\bkneeling\b", "kneeling"),
+    (r"\bsitting\b|\bseated\b", "sitting"),
+    (r"\bstanding\b", "standing"),
+    (r"\bbent (?:forward|over)\b", "bent over"),
+    (r"\bleaning against a wall\b", "leaning against wall"),
+    (r"\bleaning back\b", "leaning back"),
+    (r"\bleaning forward\b", "leaning forward"),
+    (r"\brear view\b|\bfrom behind\b", "from behind"),
+    (r"\blooking back\b|\bover (?:her |his |their )?shoulder\b", "looking back"),
+    (r"\blooking at (?:the )?(?:viewer|camera)\b|\bfacing (?:the )?camera\b", "looking at viewer"),
+    (r"\bspread(?:ing)? (?:her |his |their )?legs\b|\blegs spread\b|\bknees open\b", "spread legs"),
+    (r"\bspread(?:ing)? (?:her )?pussy\b", "spread pussy"),
+    (r"\bpresenting (?:her )?ass\b|\bspread(?:ing)? (?:her )?buttocks\b", "presenting, spread ass"),
+    (r"\blegs (?:raised|up)\b|\bone leg raised\b", "legs up"),
+    (r"\bknees bent\b|\bknees up\b", "knees up"),
+    (r"\barms? (?:raised|above)\b|\bhand(?:s)? above\b", "arms up"),
+    (r"\bhead tilted back\b", "head tilt"),
+    (r"\bmouth (?:is )?open\b|\bopen mouth\b", "open mouth"),
+    (r"\btongue\b", "tongue out"),
+    (r"\bhand(?:s)? (?:on|over) (?:her |his |their )?chest\b", "hand on chest"),
+    (r"\bhand(?:s)? on (?:her |his |their )?hip", "hand on hip"),
+    (r"\bhand in hair\b", "hand in hair"),
+    (r"\bon (?:a |the )?bed\b", "on bed"),
+    (r"\bon (?:a |the )?(?:sofa|couch)\b", "on couch"),
+    (r"\bon (?:a |the )?floor\b|\bfur rug\b|\btowel\b", "on floor"),
+    (r"\bmasturbat", "masturbation"),
+    (r"\bfingering\b", "fingering"),
+    (r"\bdildo\b", "dildo"),
+    (r"\bvibrator\b", "vibrator"),
+    (r"\bbutt ?plug\b", "butt plug"),
+)
+
+
+def _pony_dedupe_tags(items):
+    """Flatten comma-separated tag chunks and deduplicate in order, preserving BREAK tokens."""
+    out = []
+    seen = set()
+    for item in items:
+        if not item:
+            continue
+        s = str(item).strip()
+        if s == "BREAK":
+            out.append("BREAK")
+            seen.clear()
+            continue
+        for part in s.split(","):
+            t = re.sub(r"\s{2,}", " ", part).strip(" .,")
+            if not t:
+                continue
+            key = t.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(t)
+    # Rejoin preserving BREAK without trailing commas around BREAK
+    res = []
+    for t in out:
+        if t == "BREAK":
+            if res:
+                res[-1] = res[-1].rstrip(", ") + " BREAK "
+        else:
+            if res and res[-1].endswith(" BREAK "):
+                res[-1] += t
+            else:
+                res.append(t)
+    return ", ".join(res)
+
+
+def _pony_location_tags(loc):
+    """Compress long caption-style location prose into short Pony/Danbooru tags."""
+    s = str(loc or "").strip().rstrip(".")
+    if not s:
+        return ""
+    low = s.lower()
+    if len(s) <= 36 and "." not in s and not any(w in low for w in (" with a ", " with ", " there is ", " possibly ", " visible in ")):
+        return s
+    hits = []
+    for pat, tag in _PONY_LOC_PATTERNS:
+        if re.search(pat, low) and tag not in hits:
+            hits.append(tag)
+            if len(hits) >= 4:
+                break
+    if hits:
+        return ", ".join(hits)
+    # Clean fallback: first clause without trailing verbose description
+    head = re.split(r"[.;]|,\s*(?:with|there is|and)\b", s, maxsplit=1, flags=re.I)[0].strip(" ,")
+    return head[:42].rsplit(" ", 1)[0] if len(head) > 42 else head
+
+
+def _pony_pose_tags(pose):
+    """Compress long Flux/caption pose sentences into short Pony/Danbooru tags."""
+    s = str(pose or "").strip().rstrip(".")
+    if not s:
+        return ""
+    low = s.lower()
+    if len(s) <= 34 and "." not in s and not any(w in low for w in (" with their ", " with one ", " allowing ", " revealing ", " wearing ")):
+        return s
+    hits = []
+    for pat, tag in _PONY_POSE_PATTERNS:
+        if tag == "lying" and any(h.startswith("lying on ") for h in hits):
+            continue
+        if re.search(pat, low) and tag not in hits:
+            hits.append(tag)
+            if len(hits) >= 5:
+                break
+    if hits:
+        return ", ".join(hits)
+    head = re.split(r"[.;]|,\s*(?:with|wearing|allowing|revealing)\b", s, maxsplit=1, flags=re.I)[0].strip(" ,")
+    return head[:42].rsplit(" ", 1)[0] if len(head) > 42 else head
+
+
+def _pony_clothing_tags(clothing):
+    """Compress long Flux garment prose into concise Pony/Danbooru clothing tags."""
+    s = str(clothing or "").strip().rstrip(".")
+    if not s:
+        return ""
+    low = s.lower()
+    if low in ("completely naked", "completely nude", "bedding only (nude on sheets)"):
+        return "nude"
+    if len(s) <= 34 and " / " not in s and " with " not in low and " matching " not in low:
+        return s.lower() if s[0].isupper() else s
+    t = s
+    # Simplify verbose clothing prose into compact tags
+    t = re.sub(r"\band\s+matching\s+[^,]+", "", t, flags=re.I)
+    t = re.sub(r"\bwith\s+side\s+ties\s+and\s+ruffles\b", "", t, flags=re.I)
+    t = re.sub(r"\bminimal\s+coverage\s+at\s+hips\b", "highleg", t, flags=re.I)
+    t = re.sub(r"\btight\s+fitting\s+with\s+slight\s+sheen\b", "tight, shiny clothes", t, flags=re.I)
+    t = re.sub(r"\btight\s+and\s+reflective\b", "tight, shiny clothes", t, flags=re.I)
+    t = re.sub(r"\bsleeveless,\s*tight\s+fitting\b", "sleeveless, tight", t, flags=re.I)
+    t = re.sub(r"\bwith\s+metal\s+eyelets\b", "", t, flags=re.I)
+    t = re.sub(r"\bwith\s+tie\s+details\b", "", t, flags=re.I)
+    t = re.sub(r"\s*/\s*", ", ", t)
+    t = re.sub(r"\bwith\b", ",", t, flags=re.I)
+    t = re.sub(r"\band\b", ",", t, flags=re.I)
+    parts = []
+    for p in t.split(","):
+        p = re.sub(r"\s{2,}", " ", p).strip(" .,")
+        if p:
+            parts.append(p.lower() if p[0].isupper() else p)
+    return _pony_dedupe_tags(parts[:4])
+
+
 def _flux_subject_to_pony_tags(subject_text):
-    """Turn Flux prose subjects into short Pony-style tags.
+    """Turn Flux prose subjects into short Pony-style Danbooru/e621 tags.
 
     Example in:
-      "A 30-year-old woman with a chubby body and large breasts, long hair, with a big smile, wearing a lace corset."
+      "A 30-year-old woman with a chubby body and breasts so large they rest on her thighs when standing, long hair, with a big smile, wearing a lace corset."
     Example out:
-      "30-year-old, chubby body, large breasts, long hair, smile, lace corset"
+      "30-year-old, chubby, plump, hyper breasts, gigantic breasts, heavy breasts, sagging breasts, long hair, smile, lace corset"
     """
     if not subject_text or not str(subject_text).strip():
         return ""
@@ -4063,6 +4488,11 @@ def _flux_subject_to_pony_tags(subject_text):
         flags=re.IGNORECASE,
     )
 
+    # Translate long Flux anatomy / size / solo descriptions to canonical Pony tags (longest first)
+    for phrase, pony_tag in _PONY_PHRASE_MAPS:
+        if phrase.lower() in text.lower():
+            text = re.sub(rf"\b{re.escape(phrase)}\b", pony_tag, text, flags=re.IGNORECASE)
+
     # Normalize connectors Flux prose uses
     text = re.sub(r"\bwith\s+an?\s+", "", text, flags=re.IGNORECASE)
     text = re.sub(r"\bwith\s+", "", text, flags=re.IGNORECASE)
@@ -4074,41 +4504,37 @@ def _flux_subject_to_pony_tags(subject_text):
         (r"\ba\s+big\s+smile\b", "smile"),
         (r"\bbig\s+smile\b", "smile"),
         (r"\bsmiling\b", "smile"),
-        (r"\bcompletely\s+nude\b", "nude"),
+        (r"\bcompletely\s+(?:nude|naked)\b", "nude"),
         (r"\bnude\b", "nude"),
+        (r"\bsaggy\s+in\s+shape\b", "sagging breasts"),
+        (r"\bbouncy\s+in\s+shape\b", "bouncing breasts"),
+        (r"\b(natural|perky|heavy|round|teardrop|firm|hanging|perfect|asymmetrical)\s+in\s+shape\b", r"\1 breasts"),
         (r"\barms?\s+above\s+(?:her\s+|his\s+)?head\b", "arms above head"),
         (r"\blooking\s+at\s+(?:the\s+)?viewer\b", "looking at viewer"),
     ]
     for pat, rep in replacements:
         text = re.sub(pat, rep, text, flags=re.IGNORECASE)
 
-    # Split on commas / semicolons
+    # Split on commas / semicolons and compress any leftover long prose clauses
     parts = re.split(r"[,;]+", text)
     out = []
-    seen = set()
     drop_exact = {
         "a", "an", "the", "woman", "man", "girl", "boy", "person",
         "female", "male", "she", "he", "her", "his", "and",
     }
     for p in parts:
         p = re.sub(r"\s{2,}", " ", p).strip(" .,")
+        p = re.sub(r"^(?:an?|the)\s+", "", p, flags=re.IGNORECASE).strip()
         if not p:
             continue
         low = p.lower()
-        if low in drop_exact:
+        if low in drop_exact or re.fullmatch(r"(?:an?|the)", low):
             continue
-        # Skip pure pronouns / leftover articles
-        if re.fullmatch(r"(?:an?|the)", low):
-            continue
-        # Pony prefers underscores for multi-word tags, keep spaces for readability of clothing
-        # but collapse obvious body tags
-        key = low
-        if key in seen:
-            continue
-        seen.add(key)
+        if len(p) > 40:
+            p = _pony_pose_tags(p)
         out.append(p)
 
-    return ", ".join(out)
+    return _pony_dedupe_tags(out)
 
 
 
@@ -4607,10 +5033,10 @@ class CR_Pony_Master:
             if r_pos:
                 tags.append(DETAILED_SEX_POSITIONS_PONY.get(r_pos, r_pos))
             for sc in r_scenarios:
-                # Pony gets a compressed hint, not the full paragraph
-                short = sc.split(".")[0][:80].strip()
-                if short:
-                    tags.append(short)
+                # Pony gets canonical Danbooru/e621 tags instead of long Flux spatial prose
+                pony_sc = SCENARIOS_PONY.get(sc) or _pony_pose_tags(sc)
+                if pony_sc:
+                    tags.append(pony_sc)
             if need_access:
                 tags.append(_bottom_access_clause("pony"))
             if subjects:
@@ -4624,7 +5050,7 @@ class CR_Pony_Master:
                 else:
                     tags.extend(pony_subjects)
             if _ok(r_loc):
-                tags.append(str(r_loc))
+                tags.append(_pony_location_tags(r_loc))
             if _ok(r_light):
                 tags.append(str(r_light))
             if _ok(r_cam):
@@ -4636,7 +5062,7 @@ class CR_Pony_Master:
             if _ok(r_comp):
                 tags.append(str(r_comp))
 
-            positive = ", ".join(str(t).strip() for t in tags if t and str(t).strip())
+            positive = _pony_dedupe_tags(tags)
             if extra_text and str(extra_text).strip():
                 positive += ", " + str(extra_text).strip()
             neg = "score_6_up, score_5_up, score_4_up, score_6, score_5, score_4, ugly, deformed, bad anatomy, bad hands, extra limbs, extra arms, extra legs, missing limbs, fused limbs, mutated hands, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, blurry, low quality, watermark, text"
