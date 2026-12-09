@@ -1,0 +1,4746 @@
+"""
+comfyui-realistic-prompt-generator: Prompt generator nodes for Flux and Pony models in ComfyUI.
+
+Author: DutchProcrastinator (https://github.com/DutchProcrastinator)
+Repository: https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator
+Built upon: https://github.com/singulainthony/Cyber-Realistic-Pony-Prompt-Generator
+"""
+import os
+import random
+import re
+
+# --- DATA CONSTANTS (cleaned for Flux, no underscores, deduplicated) ---
+
+GENDERS = ["female", "male", "futa", "other", "Random"]
+
+# === CURATED LISTS FROM USER JSONS (test mode) ===
+CLOTHING = [
+    "Random", "None",
+    "white ribbed bodysuit with high neck and chest cutout",
+    "white ribbed bodysuit with cutout neckline and long sleeves",
+    "see-through gray bodysuit / leotard, minimal coverage at hips",
+    "grey one-piece dress, high neck choker style, sleeveless, tight fitting",
+    "dark gray or black turtleneck sweater with white briefs",
+    "one-piece bodysuit with lace-up front and metal eyelets, halter neck",
+    "black hoodie with black thigh-high stockings",
+    "grey tight t-shirt with low-cut neckline and black shorts",
+    "black strappy bikini top and matching strappy bikini bottom with sheer black pantyhose",
+    "metallic rose-gold / copper bodysuit, tight and reflective",
+    "dark gray high-neck halter bodysuit, tight fitting with slight sheen",
+    "light pink sequined / glittery strapless lingerie set",
+    "pink lace bikini top and matching pink lace bikini bottoms with side ties and ruffles",
+    "black strapless bralette with tie details and sheer black thigh-highs",
+    "pink plastic bunny ears with ruffled pink choker",
+    "bedding only (nude on sheets)",
+    "nude", "completely naked"
+]
+
+FEMALE_CLOTHING = CLOTHING[:]  # share list
+
+ALL_POSES = [
+    "Random",
+    "lying on stomach, knees bent, feet together near headboard, one arm extended forward",
+    "lying on stomach, knees bent, one arm across chest, other arm extended, looking at viewer",
+    "lying on stomach with thighs together, arms extended forward",
+    "sitting on bed with legs spread wide, knees bent, hands resting on bed",
+    "sitting on bed with legs spread wide, knees bent at 90 degrees, hands on the bed",
+    "sitting on bed, one leg raised, wearing thigh-high garter",
+    "sitting on bed, knees bent, one hand in hair, other hand on thigh",
+    "sitting on bed with feet off the ground, hands placed over chest",
+    "sitting on a fur rug, one leg bent near hips, other leg stretched out",
+    "rear view looking back over the shoulder",
+    "lying on back with legs raised high in the air",
+    "lying on side, one leg stretched outward, looking at viewer",
+    "standing facing the camera",
+    "leaning against a wall",
+    "on all fours looking back",
+    "kneeling on the bed",
+    "masturbating",
+    "fingering herself",
+    "using a dildo",
+    "spreading her legs wide",
+    "spreading her pussy",
+    "presenting her ass"
+]
+
+_BASE_LOCATIONS = [
+    "Random",
+    "cozy bedroom with white tufted headboard and silver rhinestone trim, soft warm indoor lighting",
+    "bedroom with cream-colored diamond-tufted headboard and decorative silver trim, warm side lighting",
+    "bedroom with white tufted leather headboard, plush toys and artificial roses, soft ambient light",
+    "bedroom interior with soft indoor lighting from front and above",
+    "indoor bedroom with natural daylight from a window, soft shadows",
+    "studio setting with soft frontal lighting and plain backdrop",
+    "outdoors in a wooded area",
+    "outdoor urban setting at night",
+    "elevator interior with illuminated button panel",
+    "indoor residential space with glass dining table and natural daylight",
+    "outdoor garden area with brick wall and green bushes",
+    "industrial setting with black pipes, yellow warning stripes and dramatic lighting",
+    "luxury hotel room with large bed and warm lamps",
+    "love hotel room with mirrored walls and pink lighting",
+    "messy bedroom with rumpled sheets and soft window light",
+    "photography studio with seamless white backdrop",
+    "rooftop at night with city lights in the background",
+    "bathroom with steam and soft vanity lighting",
+    "locker room with wooden benches",
+    "poolside with clear blue water and bright sunlight"
+]
+
+# === END CURATED ===
+
+
+AGES = [str(a) for a in range(18, 100)]
+
+
+ETHNICITIES = [
+    "Caucasian", "Japanese", "Korean", "Chinese", "African American", "Nubian",
+    "Latino", "Scandinavian", "Italian", "Russian", "Middle Eastern", "South Asian",
+    "Native American", "Pacific Islander", "Mixed Race", "Pale-skinned", "Dark-skinned", "Random"
+]
+
+SKIN_TYPES = [
+    "Random", "None",
+    "pale skin", "fair skin", "tan skin", "dark skin", "olive skin",
+    "light skin", "brown skin", "black skin",
+    "freckled skin", "textured skin with pores", "oily skin", "wet skin", "sweaty skin",
+    "shiny skin", "glistening skin", "oiled skin", "goosebumps", "perfect skin", "soft skin",
+    "body paint", "tattooed skin"
+]
+
+HAIR_COLORS = [
+    "Random", "None",
+    "blonde", "platinum blonde", "dirty blonde", "brunette", "brown hair",
+    "black", "raven black", "red", "ginger", "auburn",
+    "white", "silver", "grey"
+]
+
+EYE_COLORS = [
+    "Random", "None",
+    "blue eyes", "ice blue eyes", "green eyes", "emerald eyes", "brown eyes",
+    "hazel eyes", "grey eyes", "amber eyes", "black eyes",
+    "closed eyes", "half-closed eyes"
+]
+
+ALL_HAIRSTYLES = [
+    "Random", "None",
+    "straight hair", "curly hair", "wavy hair", "long straight", "long wavy",
+    "messy hair", "messy bun", "bob cut", "inverted bob", "princess cut",
+    "hime cut", "hair flaps", "bangs", "air bangs", "blunt bangs", "side blunt bangs",
+    "centre parting bangs", "swept bangs", "asymmetric bangs", "braided bangs",
+    "ponytail", "twintails", "short ponytail", "side ponytail", "high ponytail",
+    "low twintails", "short twintails", "uneven twintails",
+    "tied hair", "braid", "french braid", "braided ponytail", "twin braids",
+    "long braid", "braided bun", "crown braid", "multiple braids", "side braid",
+    "hair bun", "double bun", "single hair bun", "ballet hair bun", "doughnut hair bun",
+    "heart hair bun", "triple bun", "half updo", "half up braid",
+    "shag haircut", "ahoge", "sideburns", "sidelocks",
+    "hair over one eye", "hair over eyes", "shaved side", "undercut", "afro",
+    "spiked hair", "dreadlocks", "cornrows", "mullet", "pompadour", "quiff",
+    "messy quiff", "short curly", "ringlets", "crew cut", "buzz cut", "flattop", "fade",
+    "man bun", "bald", "slicked back", "side part", "hair pulled back",
+    "very short hair", "very long hair", "absurdly long hair", "wolf cut",
+    "mohawk", "drill hair", "twin drills", "beehive hairdo",
+    "long flowing", "updo", "short textured", "shiny hair"
+]
+
+FEMALE_HAIRSTYLES = [
+    "Random", "None",
+    "long straight", "long wavy", "messy hair", "messy bun", "bob cut", "inverted bob",
+    "princess cut", "hime cut",
+    "ponytail", "twintails", "short ponytail", "side ponytail", "high ponytail",
+    "low twintails", "short twintails", "uneven twintails",
+    "braid", "french braid", "braided ponytail", "twin braids",
+    "long braid", "braided bun", "crown braid", "multiple braids", "side braid",
+    "hair bun", "double bun", "single hair bun", "ballet hair bun",
+    "doughnut hair bun", "heart hair bun", "triple bun",
+    "half updo", "half up braid",
+    "arched bangs", "asymmetrical bangs", "choppy bangs",
+    "curtained hair", "wispy bangs", "long bangs", "short bangs",
+    "hair between eyes", "sidelocks", "long flowing", "updo", "short textured", "shag haircut"
+]
+
+MALE_HAIRSTYLES = [
+    "Random", "None",
+    "short textured", "short curly", "crew cut", "buzz cut", "flattop", "fade",
+    "mullet", "pompadour", "quiff", "messy quiff",
+    "man bun", "bald", "slicked back", "side part",
+    "undercut", "shaved side", "spiked hair"
+]
+
+# Expanded shiny / fetish / lewd clothing
+FULL_OUTFITS = [
+    "Random", "None",
+    "nude", "lingerie", "lace underwear", "bikini", "micro bikini", "one-piece swimsuit",
+    "evening gown", "cocktail dress", "gown", "wedding dress", "sundress", "summer dress",
+    "sleeveless dress", "strapless dress", "backless dress", "halter dress", "frilled dress",
+    "sweater dress", "pleated dress", "pencil dress", "cheongsam", "off-shoulder dress",
+    "maid outfit", "miko", "school uniform", "sailor uniform", "serafuku",
+    "business suit", "nurse outfit", "labcoat", "cheerleader outfit", "leotard",
+    "japanese clothes", "gothic", "lolita", "gothic lolita",
+    "bunny costume", "cat costume", "yukata", "hanfu", "robe", "harem outfit",
+    "gym uniform", "athletic leotard", "latex bodysuit", "streetwear", "casual",
+    "cyberpunk techwear", "tuxedo", "tailored suit"
+]
+
+_OLD_CLOTHING = [
+    "Random", "None",
+    "nude", "completely naked",
+    # Lingerie & sheer
+    "lingerie", "lace lingerie", "sheer lingerie", "babydoll", "sheer babydoll",
+    "chemise", "silk chemise", "teddy", "lace teddy", "crotchless panties",
+    "open cup bra", "shelf bra", "strappy lingerie", "harness lingerie",
+    "body harness", "strappy body harness", "cage bra", "cupless bra",
+    "garter belt and stockings", "suspender belt", "lace garter set",
+    "fishnet bodystocking", "sheer bodystocking", "crotchless bodystocking",
+    "fishnet stockings", "seamed stockings", "thigh high stockings",
+    # Swim / micro
+    "bikini", "micro bikini", "sling bikini", "extreme micro bikini", "one-piece swimsuit",
+    "thong bikini", "slingshot swimsuit",
+    # Dresses & skirts
+    "evening gown", "cocktail dress", "slip dress", "satin slip dress", "silk slip",
+    "mini dress", "bodycon mini dress", "bandage dress", "cutout dress",
+    "deep cleavage dress", "plunging neckline dress", "keyhole dress",
+    "sideboob dress", "underboob dress", "backless dress", "halter dress",
+    "pencil dress", "tight dress", "wet dress", "clingy wet dress",
+    "miniskirt", "micro skirt", "pencil skirt", "pleated micro skirt",
+    # Latex / shiny / fetish
+    "latex bodysuit", "shiny latex bodysuit", "latex catsuit", "shiny latex catsuit",
+    "latex dress", "shiny latex dress", "tight latex dress", "latex minidress",
+    "latex corset", "latex bustier", "latex pencil skirt",
+    "wet look latex", "glossy latex", "shiny latex",
+    "PVC bodysuit", "shiny PVC dress", "vinyl bodysuit", "shiny vinyl dress",
+    "rubber catsuit", "oil slick bodysuit", "chrome bodysuit", "metallic dress",
+    "holographic dress", "iridescent dress", "foil dress",
+    "shiny satin dress", "satin evening gown", "silk nightgown", "shiny silk robe",
+    "spandex leotard", "shiny spandex", "wet spandex", "unitard", "zentai", "second skin suit",
+    # Tops
+    "crop top", "tube top", "halter top", "bustier", "corset", "overbust corset",
+    "underbust corset", "lace-up corset", "push-up bustier", "sports bra",
+    "virgin killer sweater", "open shirt", "unbuttoned shirt", "see-through shirt",
+    "wet shirt", "shiny wet shirt", "tied shirt", "crop sweater",
+    # Bottoms
+    "hot pants", "booty shorts", "micro shorts", "tight shorts",
+    "yoga pants", "shiny yoga pants", "leggings", "shiny leggings", "wet leggings",
+    "tight leather pants", "shiny leather pants", "PVC pants", "latex pants",
+    "thong", "g-string", "lacy panties", "crotchless panties",
+    # Costumes / roleplay
+    "bunny suit", "sexy nurse outfit", "sexy maid outfit", "school uniform",
+    "sailor uniform", "cheerleader outfit", "bunny costume", "cat costume",
+    "harem outfit", "leather harness outfit",
+    # General tight / sexy
+    "skin tight clothes", "form-fitting clothes", "tight top", "tight pants"
+]
+
+# FEMALE_CLOTHING already set in curated block
+
+LATEX_CLOTHING = [
+    "Random", "None",
+    "latex bodysuit", "shiny latex bodysuit", "latex catsuit", "shiny latex catsuit",
+    "latex dress", "shiny latex dress", "tight latex dress", "latex pencil dress",
+    "latex evening gown", "latex minidress", "latex cocktail dress",
+    "latex one-piece swimsuit", "latex leotard", "shiny latex leotard",
+    "latex unitard", "latex zentai", "latex bodystocking",
+    "latex top", "shiny latex top", "latex crop top", "latex tube top",
+    "latex bustier", "latex corset", "overbust latex corset",
+    "latex turtleneck", "latex bra", "open cup latex bra",
+    "latex skirt", "latex miniskirt", "latex pencil skirt", "latex micro skirt",
+    "latex pants", "tight latex pants", "shiny latex pants",
+    "latex shorts", "latex micro shorts", "latex hot pants",
+    "latex leggings", "shiny latex leggings", "latex stockings", "latex thighhighs",
+    "latex panties", "latex thong", "latex g-string", "crotchless latex panties",
+    "black latex dress", "red latex dress", "white latex dress", "pink latex dress",
+    "black latex catsuit", "red latex catsuit", "black latex bodysuit",
+    "glossy latex dress", "wet look latex", "shiny latex", "oil slick latex",
+    "latex gloves", "long latex gloves", "latex boots", "thigh high latex boots",
+    "latex collar", "latex harness", "latex body harness",
+    "latex maid outfit", "latex nurse outfit", "latex school uniform",
+    "latex bunny suit", "latex cheerleader outfit",
+    "PVC catsuit", "shiny PVC bodysuit", "PVC dress", "rubber catsuit",
+    "chrome latex", "metallic latex bodysuit", "holographic latex",
+    "transparent latex", "see-through latex", "sheer latex"
+]
+
+HEADWEAR = [
+    "Random", "None",
+    "helmet", "hat", "beret", "baseball cap", "sun hat", "headband",
+    "hairband", "tiara", "crown", "veil", "hood", "hood up", "headphones",
+    "beanie", "newsboy cap", "cowboy hat", "straw hat", "witch hat",
+    "ribbon in hair", "hair ribbon", "hair ornament", "hair flower", "flower crown",
+    "nurse cap", "maid headdress", "military hat", "police hat",
+    "cat ears headband", "bunny ears headband", "animal ears"
+]
+
+FOOTWEAR = [
+    "Random", "None",
+    "barefoot", "sandals", "flip flops", "sneakers", "running shoes", "boots",
+    "thigh boots", "knee high boots", "ankle boots", "loafers", "high heels",
+    "stilettos", "platform shoes", "mary janes", "combat boots", "lace up boots",
+    "thighhigh boots", "wedge heels", "platform boots",
+    "open toe sandals", "ankle strap heels", "knee socks", "thighhigh socks",
+    "mismatched socks", "striped socks", "latex boots", "shiny boots"
+]
+
+ACCESSORIES = [
+    "Random", "None",
+    "fishnets", "thighhighs", "stockings", "pantyhose", "garter belt",
+    "arm warmers", "fingerless gloves", "gloves", "scarf", "necktie", "bowtie",
+    "choker", "necklace", "bracelet", "ring", "earrings", "sunglasses",
+    "goggles", "backpack", "belt", "harness", "rigging",
+    "waist apron", "maid apron", "clothes around waist", "jacket around waist",
+    "towel", "apron", "suspenders", "locket", "pierced ears", "nose ring",
+    "belly chain", "anklet", "armlet", "wristband", "watch", "hairclip",
+    "collar", "leash", "handcuffs", "wrist cuffs", "ankle cuffs",
+    "blindfold", "ball gag", "ring gag", "rope bondage", "shibari",
+    "bandage", "eyepatch", "mask", "face mask", "ear cuffs", "toe ring",
+    "nipple clamps", "nipple rings", "body chain", "waist chain"
+]
+
+# Body types - added obese / overweight, cleaned
+ALL_BODY_TYPES = [
+    "Random",
+    "slim body", "curvy body", "voluptuous body", "hourglass figure",
+    "athletic body", "fit body", "petite body", "tall body",
+    "plus size body", "overweight body", "obese body", "chubby body", "plump body",
+    "thick thighs", "wide hips", "soft body", "pregnant",
+    "muscular body", "lean body", "broad shoulders",
+    "dad bod", "slim fit", "bodybuilder", "average build",
+    "hairy chest", "abs", "bear", "medium build", "skinny", "stocky",
+    "toned", "pear shaped body", "apple shaped body", "thicc",
+    "lean muscular", "soft thick", "petite curvy", "slim thick", "curvy thick",
+    "flat figured", "skinny fat", "hourglass waist", "broad hips", "narrow waist"
+]
+
+FEMALE_BODY_TYPES = [
+    "Random", "None",
+    "slim body", "curvy body", "voluptuous body", "hourglass figure",
+    "athletic body", "petite body", "plus size body", "overweight body", "obese body",
+    "chubby body", "plump body", "thick thighs", "wide hips", "soft body", "pregnant",
+    "medium build", "skinny", "toned", "thicc", "soft thick", "petite curvy",
+    "curvy thick", "hourglass waist", "broad hips", "narrow waist", "slim thick"
+]
+
+MALE_BODY_TYPES = [
+    "Random",
+    "athletic body", "muscular body", "lean body", "broad shoulders",
+    "dad bod", "slim fit", "bodybuilder", "average build",
+    "hairy chest", "abs", "bear",
+    "medium build", "skinny", "stocky", "obese body", "overweight body",
+    "chubby body", "toned", "muscular"
+]
+
+# Expanded poses with more flair / explicit options
+_OLD_ALL_POSES = [
+    "Random",
+    # Standing / leaning (common solo photo)
+    "standing facing the camera", "standing with weight on one leg", "standing with hands on hips",
+    "leaning against a wall", "leaning back against a wall with arched back", "pressed against glass",
+    "standing on tiptoes", "standing with one leg raised", "S-curve standing pose",
+    "looking back over her shoulder", "looking back seductively while standing",
+    "hands behind head while standing", "arms above head", "hands running through hair",
+    # Sitting
+    "sitting on the edge of the bed", "sitting with legs spread", "sitting with legs crossed",
+    "sitting on a chair with legs open", "straddling a chair", "sitting on heels",
+    "sitting with one knee up", "sitting cross-legged", "perched on the edge of furniture",
+    # Kneeling / on all fours
+    "kneeling on the bed", "kneeling with legs apart", "kneeling and leaning forward",
+    "on all fours", "on all fours looking back", "doggy style pose alone",
+    "on knees presenting", "kneeling with back arched",
+    # Lying on back
+    "lying on her back", "lying on back with arched back", "lying on back with knees bent",
+    "lying on back with legs spread", "lying on back with legs up", "legs over shoulders pose",
+    "happy baby pose", "lying on back with one leg raised high",
+    "lying on back, chest pushed up", "floor arch pose",
+    # Lying on stomach / side
+    "lying on her stomach", "lying on stomach with ass up", "lying on stomach propped on elbows",
+    "lying on her side", "reclining on her side", "side-lying curve pose",
+    "lying on side with top leg bent", "face down ass up",
+    # Explicit solo presentation
+    "spreading her legs wide", "spreading her pussy", "spreading her ass",
+    "presenting her pussy", "presenting her ass", "bent over presenting",
+    "bent over with hands on knees", "bent over grabbing her ankles",
+    "ass up face down", "hips thrust back", "arching her back hard",
+    "back arched, chest out", "hips thrust forward",
+    # Hand / self-touch poses
+    "grabbing her own breasts", "squeezing her breasts", "cupping her breasts",
+    "pushing her breasts together", "hands on her inner thighs",
+    "one hand between her legs", "touching herself", "hand on her crotch",
+    "rubbing her clit", "fingering herself", "playing with her nipples",
+    # Legs focused
+    "legs behind her head", "ankles behind her head", "legs up in the air",
+    "one leg up against the wall", "doing the splits", "wide stance",
+    "thigh gap pose", "legs together on tiptoes",
+    # Classic boudoir / pinup
+    "pinup pose", "classic boudoir recline", "lounging back on pillows",
+    "wall squat", "low squat with legs apart", "squatting with legs spread",
+    "from behind looking back", "profile view with arched back",
+    # Action / solo NSFW
+    "masturbating", "using a dildo", "riding a dildo", "sitting on a dildo",
+    "anal insertion", "using a vibrator", "vibrator on her clit",
+    "using a butt plug", "on a fucking machine",
+    # Sex positions (kept for multi-subject use)
+    "missionary position", "doggy style", "cowgirl", "reverse cowgirl",
+    "mating press", "prone bone", "standing sex", "against the wall",
+    "facesitting", "full nelson", "legs up missionary", "spooning"
+]
+
+BREAST_SIZES = [
+    "Random", "None",
+    # small → large (natural progression Flux understands well)
+    "flat chest", "tiny breasts", "petite breasts", "small breasts",
+    "medium breasts", "large breasts", "big breasts", "huge breasts",
+    "massive breasts", "enormous breasts", "gigantic breasts", "colossal breasts",
+    # extreme / hyper (Flux responds best to natural-language size + relative anchors)
+    "hyper breasts", "hyper gigantic breasts",
+    "breasts larger than her head",
+    "breasts twice as large as her head",
+    "breasts so large they rest on her thighs when standing",
+    "impossibly large breasts",
+    "extreme hyper breasts",
+]
+
+# Body-category → forced body_type + breast_size when using random subject folders
+# (thin / fit / chubby / obese sub-dirs under images/random_girl/ and images/random_man/)
+BODY_CATEGORY_OPTIONS = ["None", "Random", "thin", "fit", "chubby", "obese"]
+BODY_CATEGORY_MAP = {
+    "thin":   ("slim body", "small breasts"),
+    "fit":    ("athletic body", "medium breasts"),
+    "chubby": ("chubby body", "large breasts"),
+    "obese":  ("obese body", "impossibly large breasts"),  # largest in BREAST_SIZES
+}
+
+BREAST_SHAPES = [
+    "Random", "None",
+    "natural breasts", "perky breasts", "saggy breasts", "asymmetrical breasts",
+    "perfect breasts", "heavy breasts", "round breasts", "teardrop breasts",
+    "firm breasts", "bouncy breasts", "hanging breasts"
+]
+
+# New: Nipples options
+NIPPLES = [
+    "Random", "None",
+    "hard nipples", "soft nipples", "erect nipples",
+    "dark nipples", "light nipples", "pink nipples", "brown nipples",
+    "big nipples", "small nipples", "long nipples", "puffy nipples",
+    "inverted nipples", "pierced nipples", "nipple rings",
+    "detailed nipples", "visible nipples", "nipples through clothes"
+]
+
+LEG_FEATURES = [
+    "Random", "None",
+    "long legs", "thick thighs", "slim legs", "muscular legs", "crossed legs",
+    "legs together", "legs apart", "one leg up", "thigh gap",
+    "spread legs", "bare legs", "closed legs", "bent legs",
+    "leg lift", "knees up", "leg wrap", "leg lock"
+]
+
+BUTT_FEATURES = [
+    "Random", "None",
+    "bubble butt", "big ass", "round butt", "tight butt", "wide hips", "plump butt",
+    "perky butt", "ass focus", "ass cheeks", "butt up", "hips out",
+    "booty focus", "ass grab"
+]
+
+PUBIC_HAIR = [
+    "Random", "None",
+    "shaved", "bald pussy", "hairless", "smooth",
+    "trimmed", "neatly trimmed", "landing strip", "brazilian",
+    "triangle", "heart shaped", "bush", "full bush", "hairy",
+    "thick pubic hair", "messy pubic hair", "curly pubic hair",
+    "dark pubic hair", "stubble", "light pubic hair", "sparse"
+]
+
+FACE_SHAPES = [
+    "Random", "None",
+    "round face", "oval face", "heart-shaped face", "square jaw", "sharp jawline",
+    "soft features"
+]
+
+EXPRESSIONS = [
+    "Random", "None",
+    "neutral expression", "gentle smile", "big smile", "smirk", "serious",
+    "blushing", "shy", "seductive smile", "open mouth", "tongue out",
+    "ahegao", "half-lidded eyes", "closed eyes", "crying", "pouting",
+    "wink", "smug", "embarrassed", "teary eyes", "biting lip",
+    "bedroom eyes", "sleepy", "surprised", "angry",
+    "orgasm face", "ecstatic", "grin", "evil grin", "nervous smile",
+    "flustered", "scared", "terrified", "bored", "disgusted",
+    "determined", "focused", "daydreaming", "pleasure face", "moaning"
+]
+
+POSITIVE_EXPRESSIONS = [
+    "gentle smile", "big smile", "smirk", "seductive smile", "wink", "smug",
+    "grin", "nervous smile", "happy", "joyful expression", "pleased",
+    "content", "loving look", "playful expression", "confident smile"
+]
+
+NEGATIVE_EXPRESSIONS = [
+    "serious", "crying", "pouting", "embarrassed", "teary eyes",
+    "scared", "terrified", "bored", "disgusted", "angry",
+    "sad", "worried", "anxious", "pain expression", "distressed"
+]
+
+HAIR_LENGTHS = [
+    "Random", "None",
+    "very short hair", "short hair", "medium hair", "long hair",
+    "very long hair", "absurdly long hair"
+]
+
+# New: Colors (for clothing / accents)
+COLORS = [
+    "Random", "None",
+    "black", "white", "red", "blue", "green", "yellow", "pink", "purple",
+    "orange", "brown", "grey", "navy", "teal", "cyan", "magenta",
+    "gold", "silver", "bronze", "copper", "chrome", "metallic gold", "metallic silver",
+    "rose gold", "iridescent", "holographic", "neon pink", "neon blue", "neon green",
+    "transparent", "clear", "see-through"
+]
+
+# New: Cum options
+CUM_OPTIONS = [
+    "Random", "None",
+    "cum in mouth", "cum on tongue", "cum dripping down chin", "cum on face",
+    "cum on hair", "cum on breasts", "cum on stomach", "cum on thighs",
+    "cum on ass", "cum on back", "cum everywhere", "facial",
+    "creampie", "cum dripping from pussy", "cum dripping from ass",
+    "cum in pussy", "cum in ass", "cum on body", "messy cum",
+    "multiple cumshots", "cum puddle", "cum string", "thick cum",
+    "fresh cum", "glowing cum", "excessive cum"
+]
+
+# New: Solo NSFW actions
+SOLO_NSFW = [
+    "Random", "None",
+    "masturbating", "fingering", "fingering herself", "fingering himself",
+    "rubbing clit", "stroking cock", "touching herself", "touching himself",
+    "using a dildo", "riding a dildo", "dildo in pussy", "dildo in ass",
+    "anal insertion", "using a vibrator", "vibrator on clit", "vibrator in pussy",
+    "using butt plug", "anal beads", "sitting on dildo",
+    "spreading pussy", "spreading ass", "showing off", "posing provocatively",
+    "self groping", "squeezing own breasts", "playing with nipples",
+    "panties wedged between pussy, looking over her shoulder",
+    "orgasm", "squirting", "cumming", "ahegao from pleasure"
+]
+
+_OLD_BASE_LOCATIONS = [
+    "Random",
+    "simple white background", "white background", "simple black background", "black background",
+    "grey background", "blue background", "gradient background", "simple background",
+    "photography studio", "bustling city street", "cyberpunk city at night", "luxury penthouse",
+    "cozy bedroom", "bedroom", "messy bedroom", "luxury bedroom", "master bedroom",
+    "modern kitchen", "kitchen", "kitchen counter", "bathroom", "shower stall", "bathtub",
+    "luxury bathroom", "steam filled bathroom", "locker room", "locker room shower",
+    "neon-lit club", "bar counter", "library", "cafe terrace", "classroom",
+    "office cubicle", "office", "hospital room", "garage", "dungeon", "bdsm dungeon",
+    "gym", "gymnasium", "yoga studio",
+    "sci-fi spaceship interior", "space station corridor",
+    "beach", "beach sunset", "private beach", "rocky beach", "dense forest",
+    "forest", "flower garden", "garden", "abandoned warehouse", "rainy street", "street",
+    "snowy mountain", "mountain", "desert dunes", "desert", "tropical jungle", "meadow with flowers",
+    "onsen", "hot spring", "in a pool", "pool", "rooftop pool", "rooftop", "rooftop at night",
+    "balcony", "autumn park", "cherry blossom grove", "love hotel", "tatami room",
+    "public train", "subway car", "train platform", "outdoors", "indoors",
+    "castle", "temple", "church", "dojo", "cave", "underwater", "stadium", "concert",
+    "bar", "club", "nightclub", "strip club",
+    "hotel room", "luxury hotel room", "motel room", "penthouse suite",
+    "sauna", "jacuzzi", "hot tub",
+    "night cityscape", "alleyway", "parking garage", "abandoned building", "bridge over river",
+    "city at night", "city skyline", "tokyo street", "shibuya crossing",
+    "amusement park", "ferris wheel", "changing room", "fitting room",
+    "mirror selfie in bedroom", "in front of a large mirror", "window ledge",
+    "car interior", "backseat of a car", "tent", "campsite"
+]
+
+LIGHTING = [
+    "Random",
+    "cinematic lighting", "soft lighting", "dramatic lighting", "studio lighting",
+    "natural lighting", "golden hour", "blue hour", "neon lighting", "moody lighting",
+    "rim lighting", "backlighting", "side lighting", "volumetric lighting",
+    "god rays", "soft shadows", "hard shadows", "high contrast", "low key lighting",
+    "high key lighting", "candlelight", "moonlight", "sunlight", "overcast",
+    "warm lighting", "cool lighting", "colorful lighting", "pink lighting",
+    "purple lighting", "red lighting", "green neon", "blue neon"
+]
+
+CAMERAS = [
+    "Random",
+    "85mm portrait lens", "50mm lens", "35mm lens", "24mm wide angle",
+    "100mm macro", "telephoto lens", "fisheye lens",
+    "shot on film", "35mm film", "medium format", "large format",
+    "shallow depth of field", "deep depth of field", "bokeh",
+    "anamorphic lens", "vintage lens", "cinema camera"
+]
+
+CAMERA_ANGLES = [
+    "Random", "None",
+    "eye level", "low angle", "high angle", "dutch angle", "bird's eye view",
+    "worm's eye view", "from above", "from below", "over the shoulder",
+    "pov", "first person view", "side view", "three-quarter view", "front view",
+    "rear view", "profile view"
+]
+
+SHOT_FRAMING = [
+    "Random", "None",
+    "close-up", "extreme close-up", "medium shot", "medium close-up",
+    "cowboy shot", "full body", "wide shot", "extreme wide shot",
+    "portrait", "headshot", "upper body", "lower body", "feet focus",
+    "hands focus", "detail shot"
+]
+
+COMPOSITIONS = [
+    "Random", "None",
+    "rule of thirds", "centered composition", "symmetrical", "leading lines",
+    "frame within frame", "negative space", "dynamic composition",
+    "static composition", "diagonal composition", "triangular composition"
+]
+
+# ---------------------------------------------------------------------------
+# SEX ACTS, split by category (one dropdown each on the Master node).
+# Short labels first, then detailed plain-language descriptions (Flux follows
+# these far better than one-word acts). Detailed entries are
+# (description, pony tags used instead in pony mode).
+# ---------------------------------------------------------------------------
+
+_K_NEUTRAL = ("two people are kissing passionately, tongues touching, bodies pressed together",
+              "kissing, french kiss, tongue")
+_K_NECK = ("one is kissing the other's neck while embracing from behind",
+           "neck kissing, hug from behind")
+
+# ----- lesbian -----
+SEX_ACT_LESBIAN_SHORT = [
+    "kissing", "lesbian kissing", "french kissing", "making out", "neck kissing", "kissing and groping",
+    "cunnilingus", "oral sex", "sixty-nine", "fingering", "scissoring", "tribadism",
+    "strap-on", "sex with dildo", "double-ended dildo", "using vibrator", "riding dildo",
+    "mutual masturbation", "grinding", "groping breasts", "groping butt", "nipple sucking",
+    "facesitting", "rimming", "spanking", "hair pulling", "teasing", "squirting", "orgasm",
+    "bath sex", "public sex",
+]
+SEX_ACT_LESBIAN_DETAILED = [
+    _K_NEUTRAL, _K_NECK,
+    ("two women are making out, kissing deeply with their hands in each other's hair",
+     "yuri, kissing, french kiss"),
+    ("two women are making out and groping each other's breasts and ass",
+     "yuri, kissing, groping, grabbing another's breast, grabbing another's ass"),
+    ("one woman is sucking on the other woman's nipple while squeezing her breast",
+     "yuri, nipple sucking, breast sucking"),
+    ("one woman is licking the other woman's nipples while fingering her",
+     "yuri, nipple licking, fingering"),
+    ("a woman is licking another woman's pussy, her face between her thighs",
+     "cunnilingus, yuri, oral"),
+    ("one woman is eating the other woman's pussy while the other woman holds her head against her",
+     "cunnilingus, yuri, hand on head"),
+    ("two women are in a sixty-nine position, faces between each other's thighs",
+     "69, yuri, cunnilingus"),
+    ("a woman is fingering another woman's pussy, two fingers inside her",
+     "fingering, yuri, pussy"),
+    ("one woman is rubbing the other woman's clit with her fingers while kissing her neck",
+     "yuri, clitoral stimulation, neck kissing"),
+    ("one woman is fingering the other woman from behind while holding her in her arms",
+     "yuri, fingering, hug from behind"),
+    ("two women are touching each other's pussies at the same time, lying side by side, kissing",
+     "yuri, mutual masturbation, kissing"),
+    ("two women are scissoring, their pussies pressed together, legs interlocked",
+     "scissoring, yuri, tribadism"),
+    ("one woman is grinding her pussy against the other woman's thigh, hands on her hips",
+     "yuri, grinding, thigh straddling"),
+    ("two women are sharing a double-ended dildo, facing each other with their legs spread and interlocked",
+     "yuri, double dildo, spread legs"),
+    ("a woman is using a strap-on to fuck another woman from behind",
+     "strap-on, yuri, doggystyle"),
+    ("one woman wearing a strap-on is fucking the other woman missionary style, the other woman's legs wrapped around her waist",
+     "strap-on, yuri, missionary"),
+    ("one woman is sitting on the other woman's face, facing her feet, while the other woman licks her pussy",
+     "yuri, facesitting, cunnilingus"),
+    ("one woman is spanking the other woman's ass while the other lies across her lap",
+     "yuri, spanking, over lap"),
+    ("one woman is massaging the other woman's breasts from behind while kissing her neck",
+     "yuri, breast grab from behind, neck kissing"),
+    ("two women are showering together, washing each other's bodies and kissing under the water",
+     "yuri, shower, kissing, wet"),
+]
+
+# ----- gay (male/male) -----
+SEX_ACT_GAY_SHORT = [
+    "kissing", "french kissing", "deep kissing", "making out", "neck kissing", "kissing and groping",
+    "fellatio", "blowjob", "deepthroat", "face fucking", "anal sex", "rimming", "sixty-nine",
+    "handjob", "mutual masturbation", "frottage", "thigh job", "footjob", "creampie", "facial",
+    "groping butt", "spanking", "hair pulling", "choking", "teasing", "public sex", "bath sex",
+    "orgasm", "sex", "oral sex",
+]
+SEX_ACT_GAY_DETAILED = [
+    _K_NEUTRAL, _K_NECK,
+    ("two men are making out, kissing deeply while one holds the other's face",
+     "yaoi, 2boys, kissing, french kiss"),
+    ("two men are making out and groping each other's chest and ass",
+     "yaoi, 2boys, kissing, groping"),
+    ("one man is kneeling in front of the other man, sucking his cock, his lips wrapped around the shaft",
+     "yaoi, fellatio, kneeling, oral"),
+    ("one man is deepthroating the other man's cock, his nose pressed against his abdomen",
+     "yaoi, deepthroat, fellatio"),
+    ("one man is licking the shaft of the other man's cock while looking up at him",
+     "yaoi, fellatio, licking penis, looking up"),
+    ("two men are in a sixty-nine position, each with his face between the other's thighs",
+     "yaoi, 69, fellatio"),
+    ("one man is thrusting his cock into the other man's mouth, holding his head with both hands",
+     "yaoi, irrumatio, face fucking, hand on head"),
+    ("one man is fucking the other man from behind, gripping his hips, his cock deep inside his ass",
+     "yaoi, anal, doggystyle, sex from behind"),
+    ("one man is fucking the other man missionary style, the bottom man's legs over the top man's shoulders",
+     "yaoi, anal, missionary, legs over shoulders"),
+    ("one man is lying on his back while the other man rides his cock, hands on his chest",
+     "yaoi, anal, cowgirl position, straddling"),
+    ("two men are lying on their sides, one behind the other, holding him in his arms, his cock inside him",
+     "yaoi, anal, spooning, hug from behind"),
+    ("one man is licking the other man's asshole, his tongue pressed against it",
+     "yaoi, anilingus, rimming"),
+    ("two men are jerking off together, side by side, each stroking his own cock",
+     "yaoi, masturbation, mutual masturbation"),
+    ("one man is stroking the other man's cock with both hands, looking at it",
+     "yaoi, handjob, penis"),
+    ("two men are pressing their cocks together, rubbing against each other with their bodies pressed close",
+     "yaoi, frottage, penis rubbing"),
+    ("one man is cumming on the other man's chest, cum dripping down his skin",
+     "yaoi, cum on chest, cum"),
+    ("one man is cumming inside the other man's ass, cum dripping out of him",
+     "yaoi, creampie, cum in ass, cum"),
+    ("one man is spanking the other man's ass, leaving a red handprint on his skin",
+     "yaoi, spanking, handprint"),
+]
+
+# ----- straight (man/woman) -----
+SEX_ACT_STRAIGHT_SHORT = [
+    "kissing", "french kissing", "deep kissing", "tongue kissing", "making out", "passionate kissing",
+    "neck kissing", "kissing and groping", "kissing during sex",
+    "sex", "vaginal sex", "anal sex", "oral sex", "fellatio", "blowjob", "cunnilingus", "sixty-nine",
+    "deepthroat", "face fucking", "handjob", "paizuri", "titfuck", "titjob", "footjob", "thigh job",
+    "frottage", "rimming", "fingering", "creampie", "facial", "teasing", "groping breasts",
+    "groping butt", "public sex", "bath sex", "hair pulling", "choking", "spanking", "orgasm",
+    "squirting", "sex with dildo", "using vibrator", "butt plug", "anal beads", "riding dildo",
+    "fucking machine",
+]
+SEX_ACT_STRAIGHT_DETAILED = [
+    _K_NEUTRAL, _K_NECK,
+    ("a man and a woman are making out, kissing deeply while he holds her waist",
+     "kissing, french kiss, hetero"),
+    ("they are making out and groping each other's breasts and ass",
+     "kissing, groping, grabbing another's breast, grabbing another's ass"),
+    ("one is sucking on the other's nipple while squeezing her breast",
+     "nipple sucking, breast sucking"),
+    ("a man is going down on a woman, licking her pussy while she spreads her legs",
+     "cunnilingus, oral, spread legs"),
+    ("a woman is sucking a man's cock, her lips wrapped around the shaft",
+     "fellatio, oral, penis"),
+    ("a woman is deepthroating a man's cock, her nose pressed against his abdomen",
+     "deepthroat, fellatio"),
+    ("a woman is licking the shaft of a man's cock while looking up at him",
+     "fellatio, licking penis, looking at viewer"),
+    ("a woman is licking and sucking a man's balls while stroking his cock",
+     "licking testicles, handjob, fellatio"),
+    ("a woman and a man are in a sixty-nine position, each with their face between the other's thighs",
+     "69, cunnilingus, fellatio"),
+    ("a woman is sitting on a man's face while he licks her pussy",
+     "facesitting, cunnilingus"),
+    ("a man is licking a woman's asshole, his tongue pressed against it",
+     "anilingus, rimming"),
+    ("a man is thrusting his cock into a woman's mouth, her lips stretched around it",
+     "irrumatio, face fucking, fellatio"),
+    ("a man is penetrating a woman's pussy, his cock sliding in and out of her",
+     "vaginal, penis, sex, penetration"),
+    ("a man is fucking a woman from behind, gripping her hips, his cock deep inside her pussy",
+     "doggystyle, sex from behind, vaginal"),
+    ("a woman is riding a man's cock, hands on his chest, his cock inside her pussy",
+     "cowgirl position, vaginal, girl on top"),
+    ("a woman is riding a man in reverse with her back to him, his cock inside her",
+     "reverse cowgirl position, vaginal"),
+    ("a man is fucking a woman missionary style, her legs wrapped around his waist",
+     "missionary, vaginal, legs around waist"),
+    ("a man is penetrating a woman's asshole with his cock, her hands gripping the sheets",
+     "anal, penis, sex"),
+    ("a woman is stroking a man's cock with both hands, looking at it",
+     "handjob, penis"),
+    ("a woman is pressing her breasts around a man's cock and sliding them up and down",
+     "paizuri, penis, breasts"),
+    ("a man is cumming on a woman's face, cum dripping down her cheeks",
+     "facial, cum on face, cum"),
+    ("a man is cumming inside a woman's pussy, cum dripping out of her",
+     "creampie, cum in pussy, cum"),
+    ("a man is spanking a woman's ass, leaving a red handprint on her skin",
+     "spanking, handprint, ass"),
+]
+
+# ----- threesome -----
+SEX_ACT_THREESOME_SHORT = [
+    "threesome", "ffm threesome", "mmf threesome", "fff threesome", "mmm threesome",
+    "double penetration", "spitroast", "double blowjob", "double handjob", "sandwich position",
+    "three-way kissing", "kissing and groping",
+]
+SEX_ACT_THREESOME_DETAILED = [
+    ("two women are licking and sucking one man's cock together, tongues on either side of the shaft",
+     "double fellatio, threesome, ffm"),
+    ("a woman is being fucked by two men at once, one in her pussy and one in her asshole",
+     "double penetration, threesome, mmf"),
+    ("a woman is sucking one man's cock while another man fucks her from behind",
+     "spitroast, fellatio, doggystyle, mmf"),
+    ("a woman is kissing another woman while a man fucks one of them from behind",
+     "threesome, ffm, kissing, doggystyle"),
+    ("a man is lying on his back while one woman rides his cock and the other woman sits on his face",
+     "threesome, ffm, cowgirl position, facesitting"),
+    ("a man is fucking a woman missionary style while she licks the pussy of a second woman sitting over her face",
+     "threesome, ffm, missionary, cunnilingus"),
+    ("a woman is kneeling between two men, stroking both of their cocks, sucking one and then the other",
+     "threesome, mmf, double handjob, fellatio"),
+    ("a woman is kissing one man while stroking the cock of another man, both men pressed against her sides",
+     "threesome, mmf, kissing, handjob"),
+    ("a woman is sandwiched between two men, one fucking her from behind while the other holds her from the front and kisses her",
+     "threesome, mmf, sandwich position, kissing"),
+    ("three women are kissing and touching each other, their hands on each other's breasts and thighs",
+     "threesome, fff, kissing, groping, yuri"),
+    ("two women are licking a third woman's pussy and nipples at the same time while she lies on her back",
+     "threesome, fff, cunnilingus, nipple licking, yuri"),
+]
+
+# ----- foursome -----
+SEX_ACT_FOURSOME_SHORT = [
+    "foursome", "ffmm foursome", "fffm foursome", "mmmf foursome", "orgy", "group sex",
+    "gangbang", "bukkake", "daisy chain", "couples swapping", "four-way kissing",
+]
+SEX_ACT_FOURSOME_DETAILED = [
+    ("two women are kneeling side by side sucking two men's cocks, the men standing in front of them",
+     "foursome, ffmm, double fellatio, kneeling"),
+    ("two couples are having sex side by side on the same bed, one woman riding her partner while the other woman is fucked from behind",
+     "foursome, ffmm, cowgirl position, doggystyle"),
+    ("a woman is being fucked from behind by one man while sucking another man's cock, and a second woman is kissing her and rubbing her clit",
+     "foursome, mmff, spitroast, kissing, fingering"),
+    ("three men are surrounding one woman, one fucking her pussy, one fucking her mouth, and one stroking his cock over her",
+     "gangbang, mmmf, spitroast, handjob"),
+    ("a woman is being double penetrated by two men while a second woman kisses her and plays with her breasts",
+     "foursome, mmff, double penetration, kissing"),
+    ("two men and two women are in a daisy chain, each person's face between another person's thighs in a circle",
+     "foursome, daisy chain, oral, cunnilingus, fellatio"),
+    ("four people are kissing and touching each other in a circle, hands on each other's bodies",
+     "foursome, group, kissing, groping"),
+    ("two women are licking each other in a sixty-nine position while two men fuck them from behind",
+     "foursome, ffmm, 69, yuri, doggystyle"),
+]
+
+# ----- solo (single subject) -----
+SEX_ACT_SOLO_SHORT = [
+    "masturbation", "using vibrator", "riding dildo", "sex with dildo", "butt plug", "anal beads",
+    "teasing", "squirting", "orgasm", "groping breasts",
+    "panties wedged between pussy, looking over her shoulder",
+]
+SEX_ACT_SOLO_DETAILED = [
+    ("a woman is masturbating, rubbing her clit with her fingers",
+     "masturbation, female masturbation, fingering"),
+    ("a woman is fingering herself with two fingers inside her pussy, legs spread",
+     "fingering self, masturbation, spread legs"),
+    ("a woman is pressing a vibrator against her clit, back arched",
+     "vibrator, masturbation, arched back"),
+    ("a woman looking back over her shoulder with panties wedged between her pussy lips",
+     "panties, cameltoe, looking back, over shoulder"),
+]
+
+
+def _act_dropdown(short, detailed):
+    return ["None", "Random"] + list(short) + [d for d, _ in detailed]
+
+
+SEX_ACTS_LESBIAN = _act_dropdown(SEX_ACT_LESBIAN_SHORT, SEX_ACT_LESBIAN_DETAILED)
+SEX_ACTS_GAY = _act_dropdown(SEX_ACT_GAY_SHORT, SEX_ACT_GAY_DETAILED)
+SEX_ACTS_STRAIGHT = _act_dropdown(SEX_ACT_STRAIGHT_SHORT, SEX_ACT_STRAIGHT_DETAILED)
+SEX_ACTS_THREESOME = _act_dropdown(SEX_ACT_THREESOME_SHORT, SEX_ACT_THREESOME_DETAILED)
+SEX_ACTS_FOURSOME = _act_dropdown(SEX_ACT_FOURSOME_SHORT, SEX_ACT_FOURSOME_DETAILED)
+SEX_ACTS_SOLO = _act_dropdown(SEX_ACT_SOLO_SHORT, SEX_ACT_SOLO_DETAILED)
+
+DETAILED_SEX_ACTS = []
+for _grp in (SEX_ACT_LESBIAN_DETAILED, SEX_ACT_GAY_DETAILED, SEX_ACT_STRAIGHT_DETAILED,
+             SEX_ACT_THREESOME_DETAILED, SEX_ACT_FOURSOME_DETAILED, SEX_ACT_SOLO_DETAILED):
+    for _d in _grp:
+        if _d[0] not in {x[0] for x in DETAILED_SEX_ACTS}:
+            DETAILED_SEX_ACTS.append(_d)
+DETAILED_SEX_ACT_NAMES = {d for d, _ in DETAILED_SEX_ACTS}
+DETAILED_SEX_ACTS_PONY = {d: t for d, t in DETAILED_SEX_ACTS}
+
+SEX_POSITIONS = [
+    "None", "Random",
+    "missionary", "doggy style", "cowgirl", "reverse cowgirl",
+    "mating press", "standing sex", "spooning", "piledriver", "amazon position",
+    "carried sex", "against wall", "facesitting", "prone bone",
+    "legs over shoulders", "lotus position", "bridge position", "bent over",
+    "standing doggy", "table edge sex", "side-by-side position",
+    "full nelson", "folded", "legs up missionary", "sex from behind",
+    "girl on top", "man on top", "pov sex", "pov cowgirl", "pov doggy",
+    "lifting sex", "wall sex", "desk sex", "chair sex", "sofa sex", "bed sex",
+    "against glass", "all fours sex", "ass up", "face down ass up"
+]
+
+# Detailed position descriptions: explicit about who is where, which way each body
+# faces and what touches what (Flux follows this far better than one-word labels).
+# Each entry: (description, pony tags used instead in pony mode).
+DETAILED_SEX_POSITIONS = [
+    # --- two women ---
+    ("they are on a bed, two women positioned horizontally along the mattress, one lying on top of the other. The bottom woman is lying flat on her back, her entire back resting against the mattress, torso completely horizontal, shoulders flat against the bed, head resting on the pillow, face looking straight up toward the ceiling, chest facing upward, legs extended naturally along the mattress. The top woman is lying face down directly on top of her, her torso resting against the bottom woman's torso, chest-to-chest with their breasts pressed together, her hips resting on the bottom woman's hips, her legs extended along the bottom woman's legs, her head turned to one side and resting beside the bottom woman's head. The bottom woman's arms are wrapped around the top woman's back, the top woman's arms resting on the mattress on either side of the bottom woman's shoulders. Overhead camera angle, both bodies fully visible.",
+     'yuri, lying on person, girl on top, chest to chest'),
+    ("they are on a bed in a head-to-toe arrangement, two women with their bodies aligned in opposite directions. The bottom woman is lying flat on her back, her entire back resting against the mattress, shoulders flat against the bed, head on the pillow, face looking toward the ceiling, knees bent and legs spread apart. The top woman is on her hands and knees directly above her, facing the opposite direction, her knees on either side of the bottom woman's head and her hands planted on the mattress beside the bottom woman's hips. The top woman's face is lowered between the bottom woman's thighs, just above her pussy, while the bottom woman's face is directly beneath the top woman's pussy, so each woman's face is at the other's pussy. Side view, both bodies fully visible.",
+     'yuri, 69, girl on top'),
+    ("they are lying on their sides on a bed in a head-to-toe arrangement, two women with their bodies aligned in opposite directions. Each woman lies on her side, her back slightly curved, her head resting against the other woman's inner thigh, her face between the other woman's thighs, directly at her pussy. The upper leg of each woman is raised and bent, opening her thighs, while the lower leg stays extended along the mattress and her head rests on it. Each woman's arms are wrapped around the other woman's hips and thighs, holding her close. Side view, both bodies fully visible on the bed.",
+     'yuri, 69, side-lying'),
+    ("they are lying on their sides on a bed, two women, one lying directly behind the other, both facing the same direction. The front woman lies on her side with her back toward the other woman, her head on the pillow, her knees slightly bent, her top arm resting in front of her. The woman behind her lies on her side pressed against the front woman's back, her chest against the front woman's back, her hips against the front woman's ass, her knees bent in the same curve as the front woman's legs. She is holding the front woman in her arms, one arm under the front woman's neck and the other wrapped around her waist, her face resting against the front woman's shoulder. Side view, both bodies fully visible.",
+     'yuri, spooning, hug from behind'),
+    ("they are lying on their sides facing each other on a bed, two women, their bodies forming a mirrored pose. Each woman lies on her side with her torso upright against the mattress, her head resting on the pillow, her face turned toward the other woman, their breasts almost touching. Their legs are interlocked: the top leg of each woman is lifted and bent, passing over the other woman's lower leg, so their hips are pressed close together and their pussies are touching. Each woman has one arm wrapped around the other woman's back and the other arm resting along her side. Side view, both bodies fully visible.",
+     'yuri, scissoring, tribadism'),
+    ("they are lying face to face on a bed in a close embrace, two women lying on their sides. Each woman's head rests on the pillow, her forehead touching the other woman's forehead, her face tilted slightly toward the other woman. Their arms are wrapped around each other's backs, their chests pressed together with their breasts touching, their stomachs and hips against each other. Their legs are intertwined, each woman's thigh resting between the other woman's thighs, their feet crossed near the end of the bed. Side view, both bodies fully visible.",
+     'yuri, hug, symmetrical docking, legs entwined'),
+    ("they are on a bed, two women. The first woman is lying flat on her back, her entire back resting against the mattress, shoulders flat against the bed, head resting on the pillow, face turned toward the ceiling, her knees bent and her legs spread wide apart, her feet flat on the mattress. The second woman is kneeling on the mattress between her thighs, her upper body leaning forward, her hands resting on the first woman's inner thighs and holding them apart, her face lowered between the first woman's legs at her pussy. The first woman's chest faces upward and her arms rest on the pillow beside her head. Front camera angle at bed level, both bodies fully visible.",
+     'yuri, cunnilingus, spread legs'),
+    ("they are on a bed, two women. The bottom woman is lying flat on her back, her entire back resting against the mattress, shoulders flat against the bed, head resting on the pillow, face looking straight up toward the ceiling, her legs extended along the mattress. The second woman is kneeling above the bottom woman's face, facing forward toward the headboard, her knees on the mattress on either side of the bottom woman's head, her thighs framing the bottom woman's face, her pussy directly above the bottom woman's mouth. The top woman's hands are gripping the headboard to hold her balance, her back slightly arched. The bottom woman's hands rest on the top woman's thighs. Front view, both bodies fully visible.",
+     'yuri, facesitting'),
+    ("they are on a bed, two women. The first woman is on her hands and knees, her back arched, her ass raised, her palms flat on the mattress below her shoulders, her knees under her hips, her head lowered and turned slightly to look back over her shoulder. The second woman is kneeling directly behind her, upright, facing the first woman's back, her knees on either side of the first woman's legs, both of her hands gripping the first woman's hips. Her hips are pressed against the first woman's ass. Side view, both bodies fully visible.",
+     'yuri, doggystyle, kneeling behind'),
+    ("they are sitting facing each other on a bed, two women. The first woman sits upright on the mattress with her legs extended or crossed in front of her, her back straight, her hands resting on the second woman's waist. The second woman sits in her lap facing her, her knees on the mattress on either side of the first woman's hips, her thighs resting on the first woman's thighs, her torso upright. Their chests are pressed together, their arms wrapped around each other's necks and shoulders, their faces close together. Side view, both bodies fully visible.",
+     'yuri, straddling, sitting on lap, face to face'),
+    ("they are standing facing each other, two women, in a bedroom. The first woman stands with her back flat against the wall, her shoulders and hips touching the wall, her head tilted back slightly, one leg straight and the other knee bent, her foot against the wall. The second woman stands facing her, her body pressed against the first woman's body, her chest against the first woman's chest, one hand holding the first woman's waist and the other holding her thigh. Their faces are close together. Full body view from the front, both bodies fully visible.",
+     'yuri, standing, against wall, thigh grab'),
+    # --- woman and man ---
+    ("they are on a bed, a woman and a man. The woman is lying flat on her back, her entire back resting against the mattress, shoulders flat against the bed, head resting on the pillow, face looking upward, her knees bent and her legs spread and wrapped around the man's waist. The man is lying on top of her facing her, supported on his straight arms with his hands planted on the mattress on either side of her shoulders, his chest above her chest, his hips between her thighs, his head lowered toward her face. Her arms are wrapped around his back. Side view, both bodies fully visible.",
+     'missionary, legs around waist'),
+    ('they are on a bed, a woman and a man. The woman is on her hands and knees, her back arched, her ass raised, her palms flat on the mattress below her shoulders, her knees under her hips, her head turned slightly to look back over her shoulder. The man is kneeling directly behind her, upright, facing her back, his knees on either side of her legs, both hands gripping her hips, his hips pressed against her ass. Side view, both bodies fully visible.',
+     'doggystyle, from behind'),
+    ('they are on a bed, a man and a woman. The man is lying flat on his back, his entire back resting against the mattress, shoulders flat against the bed, head on the pillow, face looking toward the ceiling, his legs extended along the mattress. The woman is straddling his hips, facing him, her knees on the mattress on either side of his waist, her torso upright or leaning slightly forward, her hands resting on his chest, her head tilted down toward his face. His hands are holding her hips. Side view, both bodies fully visible.',
+     'cowgirl position, girl on top'),
+    ('they are on a bed, a man and a woman. The man is lying flat on his back, his entire back resting against the mattress, shoulders flat against the bed, head on the pillow, face looking toward the ceiling, his legs extended along the mattress. The woman is straddling his hips with her back to him, facing his feet, her knees on the mattress on either side of his waist, her back arched, her ass toward his chest, her hands resting on his thighs, her head turned slightly back over her shoulder. His hands are gripping her hips. Side view, both bodies fully visible.',
+     'reverse cowgirl position, girl on top'),
+    ('they are lying on their sides on a bed, a man and a woman, both facing the same direction. The woman lies on her side with her back toward the man, her head on the pillow, her knees slightly bent. The man lies directly behind her on his side, his chest against her back, his hips against her ass, his knees bent in the same curve as hers. He is holding her in his arms, one arm under her neck and the other wrapped around her waist, his face resting against her shoulder. Side view, both bodies fully visible.',
+     'spooning, hug from behind'),
+    ("they are standing in a bedroom, a man and a woman. The woman stands with her back flat against the wall, her shoulders and hips touching the wall, her head tilted back slightly, one leg standing on the floor and the other leg lifted and wrapped around the man's waist. The man stands facing her, his body pressed against hers, his chest against her chest, one hand holding her raised thigh and the other hand on the wall beside her head. Their faces are close together. Full body view from the front, both bodies fully visible.",
+     'standing sex, against wall, leg lift'),
+    ("they are on a bed in a head-to-toe arrangement, a man and a woman with their bodies aligned in opposite directions. The man is lying flat on his back, his entire back resting against the mattress, shoulders flat against the bed, head on the pillow, his legs extended along the mattress. The woman is on her hands and knees directly above him, facing his feet, her knees on either side of his head and her hands on the mattress beside his hips. Her face is lowered above his cock while his face is directly beneath her pussy, so each is at the other's genitals. Side view, both bodies fully visible.",
+     '69, girl on top'),
+    ('they are on a bed, a man and a woman positioned horizontally along the mattress, the woman lying on top of the man. The man is lying flat on his back, his entire back resting against the mattress, torso completely horizontal, shoulders flat against the bed, head on the pillow, face looking straight up toward the ceiling, legs extended naturally along the mattress. The woman is lying face down directly on top of him, her torso resting against his torso, chest-to-chest, her hips on his hips, her legs extended along his legs, her head turned to one side and resting beside his neck. His arms are wrapped around her back. Overhead camera angle, both bodies fully visible.',
+     'lying on person, girl on top, hug, chest to chest'),
+]
+DETAILED_SEX_POSITION_NAMES = {d for d, _ in DETAILED_SEX_POSITIONS}
+DETAILED_SEX_POSITIONS_PONY = {d: t for d, t in DETAILED_SEX_POSITIONS}
+SEX_POSITIONS += [d for d, _ in DETAILED_SEX_POSITIONS]
+
+NSFW_MODIFIERS = [
+    "nude", "naked", "topless", "bottomless", "nipples", "areolae", "pussy juice",
+    "sweat", "tears", "blush", "ahegao", "rolling eyes", "tongue out", "drooling",
+    "hard nipples", "detailed genitals", "uncensored",
+    "messy hair", "heavy breathing",
+    "wet skin", "oil on skin", "body glitter", "thigh squeeze",
+    "visible panty line", "cameltoe", "underboob", "sideboob", "nip slip",
+    "saliva", "string of saliva", "glistening skin", "sweaty skin",
+    "spread pussy", "gaping", "pussy juice trail", "handprint on ass", "red marks on skin"
+]
+
+# Location groups (simplified)
+LOCATION_GROUPS = {
+    "indoor": [
+        "cozy bedroom", "messy bedroom", "hotel room", "love hotel", "luxury penthouse",
+        "bathroom", "shower stall", "luxury bathroom", "sauna", "locker room",
+        "kitchen", "office", "classroom", "library", "dungeon", "gym"
+    ],
+    "outdoor": [
+        "beach", "beach sunset", "forest", "dense forest", "garden", "flower garden",
+        "city street", "rainy street", "rooftop", "balcony", "park", "mountain"
+    ],
+    "urban": [
+        "cyberpunk city at night", "neon-lit club", "bar counter", "alleyway",
+        "parking garage", "train platform", "subway car", "tokyo street", "shibuya crossing"
+    ],
+    "nature": [
+        "beach", "forest", "dense forest", "flower garden", "meadow with flowers",
+        "snowy mountain", "desert dunes", "tropical jungle", "cherry blossom grove"
+    ]
+}
+
+LOCATION_POOL_OPTIONS = ["all"] + list(LOCATION_GROUPS.keys())
+
+def _norm_tag(t):
+    return t.strip().lower().replace("_", " ")
+
+def _build_locations(base, groups):
+    seen = set()
+    result = []
+    for item in base:
+        key = _norm_tag(item)
+        if key not in seen:
+            seen.add(key)
+            result.append(item)
+    for group_items in groups.values():
+        for item in group_items:
+            key = _norm_tag(item)
+            if key not in seen:
+                seen.add(key)
+                result.append(item)
+    return result
+
+LOCATIONS = _build_locations(_BASE_LOCATIONS, LOCATION_GROUPS)
+
+
+# =============================================================================
+# RESTORE FULL LISTS (curated JSON lists kept as _CURATED_* for the test node)
+# =============================================================================
+_CURATED_CLOTHING = [
+    "Random", "None",
+    "white ribbed bodysuit with high neck and chest cutout",
+    "white ribbed bodysuit with cutout neckline and long sleeves",
+    "see-through gray bodysuit / leotard, minimal coverage at hips",
+    "grey one-piece dress, high neck choker style, sleeveless, tight fitting",
+    "dark gray or black turtleneck sweater with white briefs",
+    "one-piece bodysuit with lace-up front and metal eyelets, halter neck",
+    "black hoodie with black thigh-high stockings",
+    "grey tight t-shirt with low-cut neckline and black shorts",
+    "black strappy bikini top and matching strappy bikini bottom with sheer black pantyhose",
+    "metallic rose-gold / copper bodysuit, tight and reflective",
+    "dark gray high-neck halter bodysuit, tight fitting with slight sheen",
+    "light pink sequined / glittery strapless lingerie set",
+    "pink lace bikini top and matching pink lace bikini bottoms with side ties and ruffles",
+    "black strapless bralette with tie details and sheer black thigh-highs",
+    "pink plastic bunny ears with ruffled pink choker",
+    "bedding only (nude on sheets)",
+    "nude", "completely naked"
+]
+
+_CURATED_POSES = [
+    "Random", "None",
+    "lying on stomach, knees bent, feet together near headboard, one arm extended forward",
+    "lying on stomach, knees bent, one arm across chest, other arm extended, looking at viewer",
+    "lying on stomach with thighs together, arms extended forward",
+    "sitting on bed with legs spread wide, knees bent, hands resting on bed",
+    "sitting on bed with legs spread wide, knees bent at 90 degrees, hands on the bed",
+    "sitting on bed, one leg raised, wearing thigh-high garter",
+    "sitting on bed, knees bent, one hand in hair, other hand on thigh",
+    "sitting on bed with feet off the ground, hands placed over chest",
+    "sitting on a fur rug, one leg bent near hips, other leg stretched out",
+    "rear view looking back over the shoulder",
+    "lying on back with legs raised high in the air",
+    "lying on side, one leg stretched outward, looking at viewer",
+    "standing facing the camera",
+    "leaning against a wall",
+    "on all fours looking back",
+    "kneeling on the bed",
+    "masturbating",
+    "fingering herself",
+    "using a dildo",
+    "spreading her legs wide",
+    "spreading her pussy",
+    "presenting her ass"
+]
+
+_CURATED_LOCATIONS = [
+    "Random", "None",
+    "cozy bedroom with white tufted headboard and silver rhinestone trim, soft warm indoor lighting",
+    "bedroom with cream-colored diamond-tufted headboard and decorative silver trim, warm side lighting",
+    "bedroom with white tufted leather headboard, plush toys and artificial roses, soft ambient light",
+    "bedroom interior with soft indoor lighting from front and above",
+    "indoor bedroom with natural daylight from a window, soft shadows",
+    "studio setting with soft frontal lighting and plain backdrop",
+    "outdoors in a wooded area",
+    "outdoor urban setting at night",
+    "elevator interior with illuminated button panel",
+    "indoor residential space with glass dining table and natural daylight",
+    "outdoor garden area with brick wall and green bushes",
+    "industrial setting with black pipes, yellow warning stripes and dramatic lighting",
+    "luxury hotel room with large bed and warm lamps",
+    "love hotel room with mirrored walls and pink lighting",
+    "messy bedroom with rumpled sheets and soft window light",
+    "photography studio with seamless white backdrop",
+    "rooftop at night with city lights in the background",
+    "bathroom with steam and soft vanity lighting",
+    "locker room with wooden benches",
+    "poolside with clear blue water and bright sunlight"
+]
+
+# Restore the full original lists for the main nodes
+CLOTHING = _OLD_CLOTHING
+FEMALE_CLOTHING = CLOTHING[:]
+_POSE_ACT_BLOCKLIST = (
+    "masturbat", "dildo", "finger", "vibrator", "butt plug", "fucking machine",
+    "spreading her pussy", "spreading her ass", "presenting her pussy", "presenting her ass",
+    "rubbing her clit", "riding a dildo", "sitting on a dildo", "anal insertion",
+    "standing sex", "missionary", "doggy style", "cowgirl", "facesitting", "full nelson",
+    "prone bone", "mating press", "on a fucking machine", "using a",
+)
+ALL_POSES = ["Random", "None"] + [
+    p for p in _OLD_ALL_POSES
+    if p not in ("Random", "None")
+    and not any(b in p.lower() for b in _POSE_ACT_BLOCKLIST)
+]
+
+_BASE_LOCATIONS = _OLD_BASE_LOCATIONS
+LOCATIONS = _build_locations(_BASE_LOCATIONS, LOCATION_GROUPS)
+
+# Empty lists for the Female Test node (only Random + None)
+TEST_CLOTHING = [
+    'Random',
+    'None',
+    'Animal print bikini top, animal print bikini bottom, sun hat, necklace',
+    'Animal print bikini top, bikini bottom',
+    'Animal-themed, patterned top, patterned bikini bottom with paw prints, thigh-high socks with paw prints',
+    'Beanie and a jacket',
+    'Bikini',
+    'Bikini and a matching dress',
+    'Bikini and a wig',
+    'Bikini and olive shorts',
+    'Bikini and stockings',
+    'Bikini and thigh-high boots',
+    'Bikini and thigh-high socks',
+    'Bikini and underwear',
+    'Bikini bottom with bows',
+    'Bikini bottoms with polka dots',
+    'Bikini has thin straps and a drawstring at the bottom',
+    'Bikini top and a choker necklace',
+    'Bikini top and a frilly skirt',
+    'Bikini top and bikini bottom',
+    'Bikini top and bikini bottoms',
+    'Bikini top and bottoms',
+    'Bikini top and colorful shorts',
+    'Bikini top and floral underwear',
+    'Bikini top and high-heeled boots',
+    'Bikini top and lace',
+    'Bikini top and lace panties',
+    'Bikini top and lace underwear',
+    'Bikini top and leopard print bikini bottoms',
+    'Bikini top and matching bikini bottoms',
+    'Bikini top and matching bottoms',
+    'Bikini top and matching shorts',
+    'Bikini top and pants',
+    'Bikini top and plaid shorts',
+    'Bikini top and shorts',
+    'Bikini top and shorts with stripes',
+    'Bikini top and skirt',
+    'Bikini top and stockings',
+    'Bikini top and striped thigh-high socks',
+    'Bikini top and thigh-high socks',
+    'Bikini top and underwear',
+    'Bikini top with a heart-shaped pendant necklace',
+    'Bikini top with a knot design, bikini bottom, Leopard print headband, Bracelet on right wrist',
+    'Bikini top with a studded belt and high-waisted jeans',
+    'Bikini top with a tie at the front, bikini bottom with a high waist',
+    'Bikini top with accents and a choker around her neck',
+    'Bikini top with crosses',
+    'Bikini top with heart patterns and shorts',
+    'Bikini top with paw prints, a bikini bottom with paw prints',
+    'Bikini top with polka dots and crosses',
+    'Bikini top with thin straps',
+    'Bikini top, a bikini bottom',
+    'Bikini top, and floral patterned bikini bottom',
+    'Bikini top, and striped bikini bottom',
+    'Bikini top, bikini bottom',
+    'Bikini top, bikini bottom, earrings, watch',
+    'Bikini top, bikini bottom, hat, baseball cap, necklace, necklace with pendant',
+    'Bikini top, bikini bottom, necklace, necklace, earrings, earrings, bracelet, bracelet',
+    'Bikini top, bikini bottom, necklace, necklace, sunglasses, sunglasses, headband, headband',
+    'Bikini top, necklace with pendant, braided hair accessory',
+    'Bikini top, stripes bikini bottom',
+    'Bikini with a bell necklace',
+    'Bikini with a camouflage baseball cap',
+    'Bikini with a lace bra',
+    'Bikini with a plunging neckline and high-cut bottoms',
+    'Bikini with devil wings and a cute',
+    'Bikini with patterns is',
+    'Bikini with paw print design, thigh-high stockings',
+    'Bikini with thin straps and a unique design that resembles a fork',
+    'Bikini with trim',
+    'Blouse and lace lingerie with accents',
+    'Blouse with a leopard print pattern',
+    'Blouse with puffed sleeves and a corset',
+    'Blouse with puffed sleeves and a hat with a pom-pom',
+    'Body suit, lace thigh-highs',
+    'Bodycon top, holes and lace-up design',
+    'Bodysuit',
+    'Bodysuit and a jacket',
+    'Bodysuit and boots',
+    'Bodysuit and high heels',
+    'Bodysuit and stockings',
+    'Bodysuit with a butterfly design',
+    'Bodysuit with a cape',
+    'Bodysuit with a cape and emblem',
+    'Bodysuit with a cape and gloves',
+    'Bodysuit with a cape and medallion',
+    'Bodysuit with a choker and a necklace',
+    'Bodysuit with a circular emblem on the chest',
+    'Bodysuit with a cut-out design',
+    'Bodysuit with a futuristic design',
+    'Bodysuit with a medallion and cape',
+    'Bodysuit with a plunging neckline',
+    'Bodysuit with a shoulder piece and tassels',
+    'Bodysuit with a zipper, leggings with large paw prints',
+    'Bodysuit with accents',
+    'Bodysuit with accents and a cape',
+    'Bodysuit with accents and a hat',
+    'Bodysuit with accents and a matching hat',
+    'Bodysuit with arm sleeves',
+    'Bodysuit with cape and accents',
+    'Bodysuit with corset',
+    'Bodysuit with cut-out details',
+    'Bodysuit with emblem',
+    'Bodysuit with gloves and a cape',
+    'Bodysuit with gloves and a chain',
+    'Bodysuit with gloves and arm bands',
+    'Bodysuit with lace trim',
+    'Bodysuit with long sleeves and accents',
+    'Bodysuit with shorts and gloves',
+    'Bodysuit with trim',
+    'Bodysuit, stockings, headpiece, bunny ears, necklace, choker',
+    'Bodysuit, tights, bracelet, bracelet, sandals, sandals with wooden soles',
+    'Bra and bikini bottom with straps',
+    'Bra and lace underwear',
+    'Bra and thigh-high socks',
+    'Bra and underwear',
+    'Bra with intricate lace detailing and a matching thong with fringe and panels',
+    'Bra with lace trim and pants',
+    'Bra with patterned bikini bottom',
+    'Bra with straps and buckles',
+    'Bra, lace thong',
+    'Braided hair wearing bunny ears and a bikini stands outdoors on a blank',
+    'Brant bikini with a floral pattern',
+    'Brant bikini with floral designs',
+    'Brant color contrast between the bra and the dress',
+    'Brant colors and patterns of the bikini',
+    'Brant colors of her bikini and the mural',
+    'Brant hair wearing an and heart-patterned bikini',
+    'Button-down shirt top, bikini',
+    'Button-up bodysuit and jeans',
+    'Cat-themed outfit with stockings',
+    'Choker around her neck and is wearing stockings',
+    'Choker necklace and a bikini bottom',
+    'Corset and gloves with a cat-like mask and a tail',
+    'Corset and lace underwear',
+    'Corset and matching fuzzy boots',
+    'Corset and stockings',
+    'Corset with a colorful',
+    'Corset with accents',
+    'Corset with and patterns',
+    'Corset with and stripes',
+    'Corset with buttons',
+    'Corset with intricate lace detailing',
+    'Corset with lace detailing',
+    'Corset with laces',
+    'Corset with pattern featuring police boxes',
+    'Corset-style dress with lace details and a bow at the neckline',
+    'Cow print bikini top and a choker necklace',
+    'Cow print bikini, high-waisted',
+    'Crochet bikini top, bikini bottom',
+    'Crochet bralette, bikini bottom',
+    'Crop top and a jacket over a dress',
+    'Crop top and shorts',
+    'Crop top and stockings',
+    "Crop top and underwear with the text 'Eat Pussy It's Good For You' on th",
+    'Crop top with a heart cutout',
+    'Crop top with lace detailing',
+    'Crop top with lace-up details and jeans',
+    'Crop top with sleeves and stockings',
+    'Crop top with thin straps, a matching skirt with a ruched waist, a small necklace, a bracelet on the left wrist',
+    'Crop top, jeans, lace-up boots',
+    'Crop top, leggings',
+    'Crop top, mini skirt',
+    'Crop top, pants, thigh-high boots',
+    'Crop top, shorts, choker with multiple chains, tattoo on left arm',
+    'Crop top, string bikini bottom',
+    'Cropped hoodie, pants, thigh-high boots',
+    'Cropped jacket, pants, boots',
+    'Crossed over bikini top, SassyPanties embroidered logo',
+    'Deep lace lingerie set',
+    'Deep lace lingerie set with delicate floral embroidery and cups',
+    'Dress and a heart-shaped pendant necklace',
+    'Dress and polka dot tights',
+    'Dress and stockings',
+    'Dress and thigh-high stockings',
+    'Dress with a choker necklace',
+    'Dress with a corset-style top and a flared skirt',
+    'Dress with a deep neckline and a overlay',
+    'Dress with delicate lace details',
+    "Dress with polka dots and X's on her chest",
+    'Dress, necklace, bracelet, ring, earring',
+    'Dress, shorts, lace thigh-high socks',
+    'Dress, stockings with bows, high heels',
+    'Dressed in a corset top with lace trim',
+    'Feathered bodice and hem, tights stockings, shoes',
+    'Floral bikini top, and floral bikini bottom, thigh-high stockings',
+    'Floral lace top, lace bottom, lace stockings',
+    'Form-fitting bodysuit with accents and star designs, Matching form-fitting pants with star designs',
+    'Form-fitting, high-cut bodysuit with studded details, thigh-high stockings',
+    'Form-fitting, strapless dress, stockings',
+    'Form-fitting, with zipper details, thigh-high stockings with and accents',
+    'Halter bikini top with thin straps and a delicate lace trim, bracelet on the left wrist, necklace with a small pendant',
+    'Halter dress with a lace waistband',
+    'Halter neck bikini top, high-waisted bikini bottom',
+    'Halter top and platform high heels',
+    'Halter top with a plaid skirt and thigh-high stockings',
+    'Halter top with lace-up details and high-waisted pants',
+    'Harness and stockings',
+    'Harness with accents, stockings',
+    'Heart-shaped bra and stockings',
+    'Heart-shaped, stockings',
+    'Heels and stockings',
+    "Her lingerie with the word 'Cutie' on it",
+    'High-neck top and pants with a chain necklace',
+    'Hoodie and lace lingerie',
+    'Hoodie with long sleeves, a bikini with floral patterns',
+    'Jacket and bikini bottoms',
+    'Jacket and leggings',
+    'Jacket and the softness of the bedding',
+    'Jacket with a hood, pants, boots',
+    'Jacket with a lace bra peeking out from the front pocket',
+    'Jacket with a zipper',
+    'Jacket with fringes, pants, thigh-high boots',
+    'Jacket with long sleeves, pants, thigh-high boots with high heels',
+    'Jacket, boots',
+    'Jacket, leggings, flat shoes',
+    'Jacket, pants',
+    'Jacket, pants, boots',
+    'Jacket, pants, high-heeled boots',
+    'Jacket, pants, knee-high boots',
+    'Jacket, pants, thigh-high boots',
+    'Jeans and a necklace',
+    'Lace bikini top',
+    'Lace bodysuit',
+    'Lace bodysuit and matching panties',
+    'Lace bodysuit and stockings',
+    'Lace bodysuit and thigh-high stockings',
+    'Lace bodysuit with a deep v-neck',
+    'Lace bodysuit with accents',
+    'Lace bodysuit with cut-out',
+    'Lace bodysuit with cut-out details',
+    'Lace bodysuit with floral patterns',
+    'Lace bodysuit with intricate cut-out patterns and thin straps',
+    'Lace bodysuit with short sleeves and a low neckline, lace stockings with thin straps, high-heeled shoes with ankle straps',
+    'Lace bodysuit with sleeves',
+    'Lace bodysuit with thin straps',
+    'Lace bodysuit with thin straps and a low back',
+    'Lace bodysuit with thin straps and a thong bottom',
+    'Lace bodysuit, lace tights',
+    'Lace bodysuit, thigh-high boots',
+    'Lace bra and matching stockings',
+    'Lace bra and stockings',
+    'Lace bra and striped underwear',
+    'Lace bra and tights',
+    'Lace bra with bow details',
+    'Lace bra with panels and intricate lace detailing',
+    'Lace bra with thin straps, lace thong with panels',
+    'Lace bra, a lace lingerie set',
+    'Lace bra, chain, hoop, stone',
+    'Lace bra, lace panties',
+    'Lace bra, lace panties, thigh-high stockings',
+    'Lace bra, lace shorts',
+    'Lace bra, lace underwear',
+    'Lace bralette, pleated shorts, heels, bracelet',
+    'Lace corset and a necklace',
+    'Lace corset and high heels',
+    'Lace corset and stockings',
+    'Lace corset and thigh-high boots',
+    'Lace corset and underwear',
+    'Lace corset with leopard print details',
+    'Lace crop top and high-waisted shorts',
+    'Lace crop top, with buttons and a bow',
+    'Lace dress with a low-cut neckline and sleeves',
+    'Lace dress with sleeves',
+    'Lace garter belt and stockings',
+    'Lace halter neck bodysuit',
+    'Lace halter top, tank top',
+    'Lace lingerie',
+    'Lace lingerie and panties',
+    'Lace lingerie and panties set',
+    'Lace lingerie and stockings',
+    'Lace lingerie laid out on a wooden floor',
+    'Lace lingerie photography',
+    'Lace lingerie set',
+    'Lace lingerie set and panties set',
+    'Lace lingerie set with',
+    'Lace lingerie set with accents',
+    'Lace lingerie set with delicate floral embroidery and cups',
+    'Lace lingerie set with intricate lace trim',
+    'Lace lingerie set with intricate lace trim and a soft',
+    'Lace lingerie set with lace trim',
+    'Lace lingerie set with lace trim and',
+    'Lace lingerie set with skirt',
+    'Lace lingerie set with straps',
+    'Lace lingerie set with thin straps',
+    'Lace lingerie set with thin straps and a delicate heart design on the back',
+    'Lace lingerie with',
+    'Lace lingerie with a bow',
+    'Lace lingerie with a choker',
+    'Lace lingerie with accents',
+    'Lace lingerie with daisy pattern',
+    'Lace lingerie with delicate floral embroidery',
+    'Lace lingerie with delicate floral patterns',
+    'Lace lingerie with fabric',
+    'Lace lingerie with lace trim',
+    'Lace lingerie with lace trim and',
+    'Lace lingerie with thin straps, lace panties with thin straps, high-heeled shoes',
+    'Lace lingerie, lace feminine',
+    'Lace stockings and a small',
+    'Lace stockings and has a playful',
+    'Lace tank top, lace bottoms',
+    'Lace thigh-high stockings',
+    'Lace thigh-high stockings with thin straps',
+    'Lace top and leggings',
+    'Lace top and stockings with bows',
+    'Lace top with accents and a choker',
+    'Lace top, lace panties',
+    'Lace top, pants',
+    'Lace trim at the hem, stockings',
+    'Lace underwear, shorts',
+    'Lace-up bodysuit with cat ears and tail',
+    'Leggings, purse, chain strap',
+    'Leopard bikini top, leopard bikini bottom',
+    'Leopard print bikini top, leopard print bikini bottom',
+    'Leopard print bikini top, leopard print bikini bottom, sun hat, beach towel',
+    'Leopard print bikini with a lace bra',
+    'Leopard print strappy bikini, solid bikini',
+    'Leopard print tank top with thin straps bikini top, low-rise bikini bottom',
+    'Lingerie',
+    'Lingerie and stockings',
+    'Lingerie and the subtle textures of the skirt',
+    'Lingerie and thigh-high boots',
+    'Lingerie and thigh-high stockings',
+    'Lingerie and wristbands',
+    'Lingerie classic design with a fitted waistband and a soft',
+    'Lingerie set',
+    'Lingerie set and high heels',
+    'Lingerie set with a halter neck and ruffled hem',
+    'Lingerie set with a plunging neckline',
+    'Lingerie set with cut-out details and suspenders',
+    'Lingerie set with heart-shaped cutouts',
+    'Lingerie set with lace trim',
+    'Lingerie set with stockings',
+    'Lingerie with floral lace details',
+    'Lingerie with heart patterns',
+    'Lingerie with lace and a bow',
+    'Lingerie, skirt, thigh-high boots',
+    'Long-sleeve shirt, pants, knee-high boots',
+    'Long-sleeve top and leggings is shopping',
+    'Long-sleeve top and pants stepping out of a car',
+    'Long-sleeve top and stockings',
+    'Long-sleeve top with a zipper, stockings',
+    'Long-sleeve top, flared pants',
+    'Long-sleeve top, jeans, belt, belt with buckle, necklace, necklace, watch, watch',
+    'Long-sleeve top, shorts',
+    'Long-sleeve top, tight pants, sneaker shoes, metal bracelet',
+    'Long-sleeve, jeans, sandals',
+    'Long-sleeved shirt, lace underwear',
+    'Long-sleeved top, bikini bottom',
+    'Long-sleeved, form-fitting top, necklace, simple, thin',
+    'Mini dress, high heels, shoulder bag',
+    'Multi-colored stripes bikini top, multi-colored stripes bikini bottom',
+    'Off-the-shoulder long, puffed square, skirt',
+    'Off-the-shoulder, lace trim, tight-fitting, high-waisted, belt, open-toe platform heels shoes',
+    'One piece bikini top, one piece bikini bottom, chain, baseball cap',
+    'One piece tank top, bikini bottom',
+    'One-shoulder bikini top, bikini bottom',
+    'One-shoulder with ruffled sleeves bikini style, flared',
+    'Open back, cut-out design, shorts with cut-out design, thigh-high stockings with garters',
+    'Outfit with a heart-shaped cutout',
+    'Outfit with a high ponytail',
+    'Panties feature intricate lace detailing on the waistband and sides',
+    'Patterned bikini top, a patterned bikini bottom',
+    'Patterned bikini top, patterned bikini bottom, thigh-high stockings',
+    'Paw prints bikini top, paw prints bikini bottom',
+    'Plaid bikini top, bikini bottom',
+    'Polka dot blouse with a high neckline',
+    'Polka dot top and shorts',
+    'Possibly, form-fitting top, possibly tight, form-fitting bottom',
+    'Ruffled sleeves, bikini bottoms',
+    'Short sleeves, deep V-neck, thong, ankle boots, simple necklace',
+    'Short-sleeve dress top, thigh-high stockings',
+    'Short-sleeved t-shirt, leggings',
+    'Short-sleeved, graphic design on the back, lace bottom',
+    'Short-sleeved, textured dress, thigh-high boots',
+    'Shorts applying a to her inner thigh',
+    'Skirt and a matching top with lace details',
+    'Skirt stands in a cluttered room with computer equipment and wires',
+    'Skirt top, purse',
+    'Skirt with thigh-high slit',
+    'Sleeveless top with a ruffled neckline and a necklace',
+    'Small floral lace top, small floral lace bottom',
+    'Snake print halter neck bikini, snake print tied at sides bikini',
+    'Spotted wrap dress, necklace, watch',
+    'Stockings',
+    'Stockings and',
+    'Stockings and a choker necklace',
+    'Stockings and a delicate necklace',
+    'Stockings and a dress',
+    'Stockings and a polka dot top',
+    'Stockings and has a bracelet on her wrist',
+    'Stockings and high heels',
+    'Stockings and the overall aesthetic',
+    'Stockings and underwear',
+    'Stockings with trim',
+    'Strapless bikini top, and striped bikini bottom',
+    'Strapless bikini top, bikini bottom',
+    'Strapless bikini top, bikini bottom with thin straps',
+    'Strapless bikini top, stripes bottom',
+    'Strapless bikini, abstract bikini',
+    'Strapless bodysuit with a sweetheart neckline and a small bow on the left side, thigh-high stockings',
+    'Strapless top and high-waisted shorts',
+    'Strapless top, ruffled shorts, thigh-high stockings, high-heeled shoes',
+    'Strapless top, shorts bottom',
+    'Strappy bikini top and stockings',
+    'Strappy bikini top, strappy bikini bottom',
+    'Strappy lingerie set with stockings',
+    'Striped dress helps another woman in a wedding dress adjust her corset',
+    'Striped dress with a belt and stockings',
+    'Striped jacket, leggings, sneakers with soles',
+    'Striped v-neck top, jeans, sneakers',
+    'Stripes baseball jersey, tight-fitting pants',
+    'Stripes bikini top, stripes bikini bottom',
+    'Sweater and stockings',
+    'T-shirt with a cartoon character design and lace',
+    'Tank top and a bright towel wrapped around her waist',
+    'Tank top and a cap with a skull and crossbones design',
+    'Tank top and a choker necklace',
+    'Tank top and a delicate necklace',
+    'Tank top and a delicate necklace with a pendant',
+    'Tank top and a necklace',
+    'Tank top and bikini bottom',
+    'Tank top and jeans stands in a school locker room',
+    'Tank top and lace shorts',
+    'Tank top and pants',
+    'Tank top and shorts',
+    'Tank top with a heart-shaped pendant necklace',
+    'Tank top with a lace panel',
+    "Tank top with a Star Wars-themed graphic design featuring Darth Vader's helmet",
+    'Tank top with and geometric patterns and shorts',
+    'Tank top with colorful geometric shapes and underwear',
+    'Tank top with lace trim',
+    'Tank top with lace-up details top, simple chain',
+    'Tank top, beaded necklace, dog tag necklace, bandana',
+    'Tank top, mini skirt, crossbody bag',
+    'Tank top, short skirt',
+    'Tank top, skirt, lace ankle socks',
+    'Tank top, thong underwear',
+    'Thigh-high boots and a necklace',
+    'Thigh-high stockings',
+    'Thigh-high stockings and a choker necklace',
+    'Thigh-high stockings and has a playful',
+    'Thigh-high stockings is',
+    'Thigh-high stockings with a diamond pattern',
+    'Thong and stockings',
+    'Thong bikini bottom with delicate lace trim',
+    'Thong features delicate lace trim and a subtle floral design',
+    'Thong features intricate lace detailing and a subtle floral pattern',
+    'Thong lace overlay with delicate floral designs',
+    'Thong underwear and stockings',
+    'Tie front tie front bikini top, tie front tie front bikini bottom',
+    'Tie-dye bikini top, bikini bottom',
+    'Tie-dye one-piece swimsuit, bikini bottom',
+    'Tied at the front with a strap, stripes bikini',
+    'Top and a bikini bottom',
+    'Top and a necklace',
+    'Top and bikini bottoms',
+    'Top and jeans',
+    'Top and lace lingerie',
+    'Top and lace thong',
+    'Top and stockings',
+    'Top with a key pendant necklace and handcuffs',
+    'Top with a plaid skirt and thigh-high stockings',
+    'Top with a subtle pattern and a floral skirt with and flowers',
+    'Top with paint splatters and a skirt',
+    'Top with pins and badges',
+    'Top with studded shoulder straps',
+    'Top, bottom',
+    'Top, bottom, stockings, necklace',
+    'Top, thong, thigh-high boots',
+    'Triangle bikini top, triangle bikini bottom',
+    'Turtleneck, mini dress',
+    'Tutu and stockings',
+    'Zip-up jacket, thigh-high, with straps, with accents',
+    'Zipper, sleeves, bottom',
+]
+
+TEST_POSES = [
+    'Random',
+    'None',
+    "one person is lying on top of the other, with their head resting on the other person's shoulder and their hand gently touching the other person's face",
+    'lying on the sofa, propping up their head with one hand and resting their other hand on their chest, with their feet resting on the back of the sofa',
+    'lying down with their head tilted back, and their mouth is open, revealing their tongue and teeth. A hand is holding a penis in front of their face',
+    'sitting in the back seat of a car, wearing a white quilted tank top and a gold necklace, with a silver bracelet on her wrist, looking at the camera',
+    'lying down, with their head tilted back and their mouth open, allowing a hand with red nail polish to insert a white object into their mouth',
+    'sitting on the edge of a surface, with one arm resting on the surface and the other arm raised, showing the back of the head and shoulders',
+    'sitting or lying down, with one arm raised and the other resting on their lap. They are wearing gold bracelets and have red nail polish',
+    'posing with one arm raised, holding a bottle of sunscreen, wearing a navy blue baseball cap with a green frog graphic and yellow text',
+    'standing, facing the camera, with one hand holding a stuffed animal with dog ears and a choker, and the other hand resting on the hip',
+    'lying down on a towel, with one arm raised above their head and the other arm resting on the towel, wearing sunglasses on their head',
+    'standing with their arms raised above their head, wearing the flannel shirt open and the top unbuttoned, revealing the midriff',
+    'lying on their back with their head resting on the back of the chair, their arm raised to shield their face from the sun',
+    'person lying on their side with one arm resting on their cheek and the other arm bent at the elbow, hand on their chin',
+    'standing next to a person, both facing the camera, with the person in the foreground posing with one hand on their hip',
+    'lying on a towel, propped up on one elbow, with one hand resting on the towel and the other hand resting on the beach',
+    'sitting on the floor with their legs spread wide, hands resting on their thighs, and feet positioned in front of them',
+    'standing with one arm raised, holding the hem of the dress, and the other arm bent at the elbow, resting on the table',
+    'standing and facing the camera, with a slight smile on their face. They have their hair down and are wearing glasses',
+    "a hand with gold nail polish is holding the person's lips, with the word 'bodyliketeen' tattooed on the ring finger",
+    'posing with one arm resting on a wooden post and the other arm holding onto the chain, looking slightly to the side',
+    'taking a selfie, standing by the water, with one arm raised and hand on the head, wearing sunglasses and a necklace',
+    'lying on their stomach on a white, fluffy surface, with their legs bent and feet raised, wearing high-heeled shoes',
+    'person lying down with their head tilted back, mouth open, and hands holding a glass or container near their mouth',
+    'sitting on the sand with one leg bent and the other extended, hands on the head, and a beer bottle in front of her',
+    'person lying on bed with one arm raised and hand on head, wearing black leather top and bottom with chain details',
+    'standing with their back to the camera, holding their hand up to their chest, showing their white manicured nails',
+    'lying down with their head resting on a white towel, and their mouth is open as if they are about to take a bite',
+    'lying down, with their head tilted back and eyes closed, and their mouth slightly open, allowing a hand to enter',
+    'standing with one arm extended to the side and the other arm bent at the elbow, with the hand resting on the hip',
+    'lying on their back with their legs bent and arms resting on the bed, one hand holding a small, decorative item',
+    'sitting in a chair with one arm resting on the armrest and the other arm bent with the hand resting on the knee',
+    'standing with one arm raised, holding a stuffed animal, and the other arm bent at the elbow, resting on the hip',
+    'person leaning against a wall, partially obscured by a plant, with one arm raised and hand resting on the wall',
+    'posing in front of the mirror, holding the edge of the door with one hand and touching her face with the other',
+    'sitting on the sand with one knee bent and the other leg extended in front of her, hands resting on her thighs',
+    'standing with one arm raised, holding a plush toy, and the other arm bent at the elbow, holding a small object',
+    'kneeling on the floor, with one knee bent and the other leg extended, and their hands resting on their thighs',
+    'lying down, topless, with their arms raised above their head, showing their upper body and part of their legs',
+    'standing, posing with one hand on the wall, one arm bent at the elbow, and the other arm extended to the side',
+    'sitting in a lawn chair, leaning back with one arm resting on the chair and the other arm raised to the head',
+    'leaning on the wooden fence with one arm extended and the other resting on the fence, smiling at the camera',
+    'sitting on the floor with one leg bent and the other leg extended, holding the top of the bra with one hand',
+    'standing in front of a mirror, holding the top of their dress with one hand, looking directly at the camera',
+    'person standing with one hand on a wooden post and the other hand chained to the post, looking to the side',
+    'person lying down, hands resting on the abdomen, wearing lingerie and black underwear with a diamond ring',
+    'person1 is kissing person2 on the cheek, both are standing with their legs spread wide, facing each other',
+    'sitting on the bed, leaning forward with one arm resting on the bed, and the other arm holding the camera',
+    'sitting on the couch, with their arms resting on their lap, and their body is slightly turned to the side',
+    'lying down with their legs bent and hands resting on their thighs, with one hand placed on their stomach',
+    'posing with one hand on hip and the other arm draped over the shoulder of the cape, legs slightly apart',
+    'sitting on the bed with their legs spread, leaning slightly forward, and looking directly at the camera',
+    'lying on their back in the pool, with their legs slightly bent and their arms resting on the pool edge',
+    'posing on the edge of a fountain, leaning back with one arm extended and the other resting on the edge',
+    'sitting on a brown leather couch with white fur cushions, hands resting on thighs, knees slightly bent',
+    'standing with one hand on their hip and the other hand slightly raised, looking directly at the camera',
+    'squatting with one knee on the floor and the other leg bent, leaning forward with hands on the floor',
+    'lying down on a towel, shielding their eyes with one hand, with braided hair and a necklace visible',
+    'lying on their back with their legs slightly bent and their hands clasped together in front of them',
+    'sitting on a lounge chair, resting one arm on the back of the chair, and looking towards the camera',
+    'standing with one arm extended forward and the other bent at the elbow, facing slightly to the left',
+    'standing with one arm on a wooden post, chain linked to the other arm, looking slightly to the side',
+    'posing with one hand on the hip and the other arm extended, wearing a blue bandana around the neck',
+    'standing, facing away from the camera, with one hand on the shoulder and the other hand on the hip',
+    'lying down with their legs bent and their body slightly turned to the side, showcasing the outfit',
+    'sitting on the edge of a couch, resting her chin on her hand, with one leg crossed over the other',
+    'holding a pink, heart-shaped object in front of their face with both hands, covering their mouth',
+    'lying down with their arms resting on their legs, and their hands are positioned on their thighs',
+    'lying on a checkered blanket, with their back facing the camera and their legs bent at the knees',
+    'sitting on a wooden bench, one leg bent and hand resting on the bench, looking over the shoulder',
+    'standing in shallow water with one hand raised and the other arm bent, wearing large white wings',
+    'standing next to each other, smiling, and one of them is holding a rope or strap around her neck',
+    'lying down with their head resting on a towel, and their body is partially covered by the towel',
+    'lying on their back with their legs slightly bent and the pink object placed between their legs',
+    'sitting on the bed with one leg bent and the other extended, holding a small object in her hand',
+    'sitting with their legs spread, holding a cotton swab in their hand, and their feet are visible',
+    'sitting, with one hand on the thigh and the other hand resting on the knee, tongue sticking out',
+    'standing with one hand on the hip and the other holding a rifle with a scope, facing the camera',
+    'standing with one hand on their shoulder and the other hand on their hip, posing for the camera',
+    'kneeling with one knee on the floor and the other leg bent, hands reaching towards the cabinet',
+    'posing with one hand on the ground and the other hand holding the skirt, smiling at the camera',
+    'posing with one hand raised and the other extended, wearing gloves and a costume with cat ears',
+    "sitting in the driver's seat, with their back against the seat and their legs extended forward",
+    'sitting on the ground with one leg bent and the other leg extended, arms raised above the head',
+    'sitting on a wooden bench, leaning on the backrest, smiling, and resting one arm on the bench',
+    'sitting on the edge of the chair, hands resting on the armrests, looking slightly to the side',
+    'sitting on the floor with one leg bent and the other extended, holding the hair with one hand',
+    'standing in a doorway, one arm raised above the head, the other arm resting on the door frame',
+    "standing side by side, one person has their arm around the other's shoulder, both are smiling",
+    'standing with their arms outstretched, one arm above their head and the other arm to the side',
+    "the person's legs are crossed and resting on the blanket, with their feet touching each other",
+    'lying down with their head resting on their hand and their other hand resting on their chest',
+    'standing in a bathroom, facing away from the camera, with their arms raised above their head',
+    'standing with one hand on the hip and the other hand resting on the hip, legs slightly apart',
+    'standing with their back to the camera, leaning on a wooden post with a chain attached to it',
+    'posing with one hand on the wall and the other hand on the hip, facing away from the camera',
+    'person lying on their back with their legs raised in the air, arms resting on their thighs',
+    'posing for a selfie, holding the camera with one hand and adjusting the top with the other',
+    'sitting on a stack of water bottles, leaning back with one arm resting on the bottle stack',
+    'sitting on a wooden stool with one hand resting on the stool and the other hand on her hip',
+    'sitting on the blanket with one leg crossed over the other, looking directly at the camera',
+    'sitting with one leg bent and the other leg stretched out, holding a Hello Kitty plush toy',
+    'standing, facing the camera, with one hand on the face and the other arm bent at the elbow',
+    'lying on their back with their legs slightly bent and their hand resting on their stomach',
+    'person lying down with one arm raised, hand resting on the other arm, sticking out tongue',
+    'posing with one arm bent and hand resting on the shoulder, looking directly at the camera',
+    'standing in a relaxed pose, facing the camera directly, with a slight smile on their face',
+    'standing in front of a mirror, facing away from the camera, with their back to the viewer',
+    'standing on bed, leaning forward with one hand on the bed, looking directly at the camera',
+    'standing with back to the camera, legs slightly apart, wearing high heels with pink soles',
+    'posing with one arm raised and the other arm bent at the elbow, leaning against the wall',
+    'standing in front of a mirror, taking a selfie, wearing a leopard print bikini, barefoot',
+    'lying down with one arm resting on their stomach and the other arm extended to the side',
+    'sitting on the floor with legs spread, hands resting on the floor, and head tilted back',
+    'standing with one arm raised, holding their hair up, and looking directly at the camera',
+    'sitting at a table with a glass of water, hands clasped together in front of her chest',
+    'sitting on a toilet, hands on the back of the head, feet visible with blue nail polish',
+    'standing with their arms raised above their head, showcasing their upper body and back',
+    'leaning slightly to the side, with their hand holding a small object near their mouth',
+    'sitting in the shallow water with one leg bent and the other foot resting on the sand',
+    'sitting on the bed, leaning back with one leg bent and the other leg extended forward',
+    'sitting on the bed, one arm raised above the head, showing off the outfit and tattoos',
+    'sitting with one leg crossed over the other, smiling, and resting her arm on her knee',
+    'standing, posing with one hand on the hip and the other arm raised, touching the hair',
+    'lying down, with their legs spread wide, and one hand is resting on their lower back',
+    'lying on her side, arms resting on her stomach, head tilted to the side, eyes closed',
+    'lying on their side, with their head resting on the bed and their body slightly bent',
+    'sitting on a stool, one leg bent, hand touching hair, other hand resting on the knee',
+    'sitting on the floor, one leg bent, the other extended, arm raised to touch the hair',
+    'standing, facing the camera, with one hand on the hip and the other holding the knee',
+    'leaning back on the couch, smiling, and holding the top of their head with one hand',
+    'posing with one hand holding their chin and the other hand holding their tongue out',
+    'standing in front of a mirror, leaning slightly forward, arms resting on the mirror',
+    'standing with one hand on hip and the other arm raised, facing away from the camera',
+    'leaning on a stone wall with one hand on the wall and the other resting on her hip',
+    'person leaning on a wooden post, hands bound behind their back, looking distressed',
+    'sitting on a couch, one arm resting on the armrest, the other arm extended outward',
+    'sitting on the floor with their legs extended, holding a knife in their right hand',
+    "standing side by side, facing the camera, with one arm around the other's shoulder",
+    'standing with their back to the camera, wearing cat ears and a cat-themed swimsuit',
+    "standing, leaning on a counter, showing the back of the person's legs and buttocks",
+    'Standing in front of a sink',
+    'Sitting at a desk',
+    'Standing',
+    'Sitting in front of a computer monitor',
+    'Lying on their back',
+    'Posing seductively',
+    'Sitting on a bed',
+    'Posing against a plain white wall with one hand on her hip and the other near her face',
+    'Standing in an office setting with a wooden cabinet and a whiteboard in the background',
+    'Standing in a casual outdoor setting with a wooden table and a colorful tablecloth',
+    'Lying on a bed with a stuffed animal and purple string lights in the background',
+    'Standing in a crowded outdoor setting with a miller lite sign in the background',
+    'Standing on a balcony with a tropical backdrop of palm leaves and lush greenery',
+    'Standing in a kitchen with a tiled floor and a white cabinet in the background',
+    'Lying on a bed',
+    'Standing next to a car in a desert-like setting with a mountainous background',
+    'Standing in a doorway',
+    'Standing in front of a clothing store with various garments hanging on racks',
+    'Standing on a wooden deck overlooking a serene lake surrounded by bare trees',
+    'Standing in a library setting with bookshelves and a sign in the background',
+    'Standing on a brick sidewalk with a blue sky and greenery in the background',
+    'Sitting on a kitchen counter with a plate of cake topped with strawberries',
+    'Lying on a bed with purple fairy lights and a plush toy in the background',
+    'Posing confidently in front of a backdrop with \"la mole convention\" logos',
+    'Standing in a kitchen with a light-colored backsplash and wooden cabinets',
+    'Standing on a balcony with a turquoise umbrella and a wicker chair nearby',
+    'Standing on a porch with a yellow house and green trees in the background',
+    'Lying on a bed with a black and white blanket featuring cartoon penguins',
+    'Lying on a bed with a plush toy and pink string lights in the background',
+    'Lying on a bed with plush toys and a decorative mirror in the background',
+    'Lying on a blue fluffy couch with purple string lights in the background',
+    'Standing in a kitchen with a tiled floor and cabinets in the background',
+    'Lying on a grassy outdoor setting with green foliage in the background',
+    'Sitting on a bed with purple and white string lights in the background',
+    'Posing in a relaxed and confident manner against a neutral background',
+    'Posing outdoors in a lush garden setting with palm trees and greenery',
+    'Standing in a clothing store with a young girl in a blue floral skirt',
+    'Standing outdoors in a parking lot',
+    'Sitting on the floor',
+    'Standing outside a colorful store with a neon sign in the background',
+    'Standing in a crowded outdoor setting with people in the background',
+    'Standing in a sunny outdoor setting with greenery in the background',
+    'Standing on a wooden deck with a tropical setting in the background',
+    'Sitting on a bed with a view of a cityscape through a large window',
+    'Posing confidently in a relaxed indoor setting with soft lighting',
+    'Posing with one hand on her chest and the other touching her hair',
+    'Posing with one hand on her head and the other resting on her hip',
+    'Sitting in a car',
+    'Standing in a cluttered bedroom with a ceiling fan above her head',
+    'Standing in a library with a bookshelf filled with colorful books',
+    'Sitting on a bed with a lamp and a pink pillow in the background',
+    'Sitting on a stone path in a garden filled with colorful flowers',
+    'Standing in a store with various clothing items hanging on racks',
+    'Standing on a tiled platform with a glass door in the background',
+    'Lying on a bed with a black and white pillow and a pink blanket',
+    'On her back and is holding a blue water bottle in her left hand',
+    'Sitting in a gaming chair with a pink keyboard in front of them',
+    'Standing in a sunlit room with a potted plant in the background',
+    'Standing in a well-lit room with a wooden ceiling and a mirror',
+    'Standing on a balcony with lush green plants in the background',
+    'Standing on a sidewalk with a road and trees in the background',
+    'Leaning against a bathroom wall with one arm extended upwards',
+    'Lying on a patterned bed with her arms crossed over her chest',
+    'Lying on a wooden floor with a blue blanket in the background',
+    'Sitting on a black couch with a heart-shaped pendant necklace',
+    'Standing in front of a closet with clothes hanging on hangers',
+    'Standing outdoors in a garden with greenery and a wooden deck',
+    'Sitting on a bed with purple string lights in the background',
+    'Sitting on a pink fluffy surface with angel wings behind her',
+    'Standing in a lush garden with colorful flowers and greenery',
+    'Kneeling',
+    'Lying on a bed with a colorful cat-shaped pillow behind her',
+    'Lying on a black velvet blanket in front of a lit fireplace',
+    'Lying on her back with her legs bent and feet up in the air',
+    'Posing on a bed with purple string lights in the background',
+    'Sitting on a bed with purple fairy lights in the background',
+    'Sitting on a couch',
+    'Sitting on a cozy bed with plush pillows and a soft blanket',
+    'Standing in a garden with trees and a car in the background',
+    'Sitting on a cushioned chair',
+    'Standing in a garden with green foliage and purple flowers',
+    'Standing in front of a bookshelf filled with various books',
+    'Lying on a bed with blue pillows featuring whale patterns',
+    'Standing in an office setting',
+    'Sitting in a black leather chair',
+    'Sitting',
+    'Sitting on a black leather couch',
+    'Sitting on a chair',
+    'Standing on a stone path next to a pool',
+    'Posing confidently',
+    'Sitting on a black office chair',
+    'Sitting on a metal chair',
+    'Sitting on a striped armchair',
+    'Standing with her arms raised above her head in an office setting',
+    'Standing in front of a large inflatable dinosaur',
+    'Sitting on a red couch',
+    'Sitting in a room with a sewing machine and various items on the wall behind her',
+    'Standing in a bedroom',
+    'Standing next to a woman in a grey and red superhero costume with a military hat',
+    'Standing in a snowy outdoor setting with sunlight casting shadows on the ground',
+    'Standing in front of a modern glass building with a cityscape in the background',
+    'Lying on a bed with her arms behind her head and one hand resting on her thigh',
+    'Posing seductively on a black leather stool against a plain light-colored wall',
+    'Standing in a bathroom',
+    'Standing in a softly lit room',
+    'Standing next to another woman in a grey and red costume with a hat and gloves',
+    'Standing outdoors in a grassy area with trees and a lamppost in the background',
+    'Leaning against a purple door with a snowboard and pom-poms in the background',
+    'Standing in front of a mirror with various lingerie items hanging on the wall',
+    'Standing indoors in a room',
+    'Standing on a sandy beach',
+    'Lying on a wooden floor',
+    'Standing in a rustic kitchen with wooden cabinets and a white lattice window',
+    'Standing in front of a green door with a hairbrush and jewelry hanging on it',
+    'Kneeling on a wooden floor',
+    'Sitting on a blue chair',
+    'Sitting on a brown leather couch',
+    'Standing in a hallway',
+    'Standing indoors',
+    'Lying on a brown couch wearing a red velvet bikini top and matching shorts',
+    'Posing confidently with one hand on her hip and the other touching her hip',
+    'Standing in a bathroom with tiled walls and a towel rack in the background',
+    'Standing in front of glass window with Las Vegas skyline in the background',
+    'Standing in a room',
+    'Standing in front of a mirror with various beauty products on the counter',
+    'Standing on a rocky beach with a natural rock formation in the background',
+    'Leaning forward with her hands on her knees in a bedroom with teal walls',
+    'Posing with one arm resting on her cheek and the other bent at the elbow',
+    'Sitting on a bed with a striped blanket and a red wall in the background',
+    'Standing in a bathroom with a tiled floor and a toilet in the background',
+    'Standing in a hotel room with a door and a safety sign in the background',
+]
+
+TEST_LOCATIONS = [
+    'Random',
+    'None',
+    'bedroom with a beige headboard, a bed with a white comforter, and a yellow pillow. There is a lamp with a white lampshade in the background',
+    'a room with a wooden floor, a bed with a wooden headboard, and some furniture and shoes visible in the background',
+    'indoor setting, possibly a bedroom or dressing room, with a white door and a chalkboard with writing on the wall',
+    "outside a building with a brick facade and a sign that reads 'PAYROLL OFFICE BENEFITS OF EMPLOYMENT SERVICES'",
+    'the setting appears to be indoors, with a white wall and a window with a blue light visible in the background',
+    'a room with a blue framed mirror, a white wall, a framed picture, and a woven basket with a decorative item',
+    'in a bedroom with a bed, a dresser, and a mirror. There is a poster on the wall and a lamp on the dresser',
+    'bedroom with a television mounted on the wall, a coffee maker, and a sink visible in the background',
+    'a living room with a blue sofa, framed paintings on the wall, and a window with a view of a sunset',
+    'indoor setting, possibly a bedroom or living room, with a bed and a lamp visible in the background',
+    'indoor, likely a bathroom or dressing room, with a door and a towel rack visible in the background',
+    'sitting on a couch or a similar seating surface, with a window or a door visible in the background',
+    'outdoor, possibly a backyard or patio area with a view of the ocean and a house in the background',
+    'indoors, in a dimly lit room with a dark-colored couch and some colorful items in the background',
+    "a room with a round mirror, a framed picture on the wall, and a hat with the word 'hello' on it",
+    'the setting appears to be a bedroom or a bathroom, with a ceiling fan visible in the background',
+    'indoor, possibly a store or a mall, with a reflective surface and a red sign in the background',
+    'beige walls, white baseboard, wooden floor, carpeted floor, kitchen visible in the background',
+    'indoor setting with green metal railings, trees, and a building with a flag in the background',
+    'grassy area with fallen leaves, surrounded by bushes and trees, possibly in a park or garden',
+    'interior: black leather seats, window: open, outside: house with white siding and brown roof',
+    'in a bathroom, as indicated by the tiled floor and the presence of a sink in the background',
+    'an indoor setting with a ceiling fan and a wall with a patterned design in the background',
+    'an indoor setting with white walls and a white floor, possibly a living room or a bedroom',
+    'the scene is set in a bathroom with a white towel rack and a white door in the background',
+    'the setting appears to be a bedroom with a bed and various stuffed toys in the background',
+    'indoor setting with colorful decorations on the wall and a television in the background',
+    'indoor room with shelves filled with various items, including plush toys and figurines',
+    'indoor room with shelves filled with various items, including stuffed animals and toys',
+    'indoor, modern design with bright lighting, various shops and people in the background',
+    'bedroom with a ceiling fan, a bed with a dark headboard, and a door in the background',
+    'seats: back seat, color: beige, seat belt: gray, window: open, view: greenery outside',
+    'an outdoor setting with a clear blue sky, trees in the background, and a red surface',
+    'indoor setting with wooden ceiling and pink walls, hanging hammock in the background',
+    'indoor, with a textured beige wall and a soft, quilted pink pillow in the background',
+    'indoor, possibly a living room or a similar space with a window and some furniture',
+    'living room with a white couch, colorful cushions, and framed pictures on the wall',
+    'a room with shelves containing various items, a door, and a bed in the background',
+    'indoor, with a framed picture and a shelf with decorative items in the background',
+    'in a living room with a lamp, a vase with flowers, and a chair in the background',
+    'indoor setting with modern decor, including a white couch and geometric wall art',
+    'indoors, standing in a room with a white ceiling and a window with a white frame',
+    'inside a car, with the car parked in a driveway surrounded by greenery and trees',
+    'in a bathroom, as indicated by the tiled wall and the presence of a towel rack',
+    'outdoor setting with blue portable restrooms and a building in the background',
+    'indoor public space with a railing, possibly a theme park or a similar venue',
+    'outdoor, possibly near a building with a window and a tree in the background',
+    'outdoor, with a view of a house and trees under a blue sky with white clouds',
+    'the scene appears to be indoors, possibly in a bathroom or a similar setting',
+    'bed with wooden headboard, white pillows, and a window with a view of trees',
+    'the scene appears to be indoors, possibly in a bedroom or a private setting',
+    'the setting appears to be indoors, possibly in a bedroom or a private space',
+    'bedroom with wooden floor, mirror, and a bed with a white and gray blanket',
+    'indoors, in a room with a dark-colored bed frame visible in the background',
+    'indoor room with a bed, a shelf with items, and a plant in the foreground',
+    'indoor setting with a red structure and yellow elements in the background',
+    'the scene appears to be indoors, possibly in a bedroom or private setting',
+    'a bedroom with a bed, a window with a curtain, and a wall with a drawing',
+    'beach chair: beige, position: sitting, background: other people lounging',
+    'indoor setting with white walls and a window with a view of the outdoors',
+    "inside a vehicle, with a view of the car's interior and exterior visible",
+    'outdoor area with a water slide and a wooden structure in the background',
+    'a bedroom with a wooden floor, a white door, and a dresser with drawers',
+    'a sandy beach with rocky outcrops and crashing waves in the background',
+    'bed with a brown bedspread, wooden door, and some clothes on the floor',
+    'a bedroom with a vanity table, a mirror, and a bed in the background',
+    'bed with a black headboard and a blue storage unit in the background',
+    'in a living room with a blue wall, a white cabinet, and a television',
+    'indoor setting with blue background featuring yellow and blue shapes',
+    'a bedroom with a bed, a nightstand, and framed pictures on the wall',
+    'a bathroom with a floral-patterned shower curtain and a white door',
+    'a room with a painting on the wall, a mirror, and a shower curtain',
+    'bedroom with a television, stuffed animal, and a clock on the wall',
+    'indoor setting with a carpeted floor and a chair in the background',
+    'mirror selfie in a room with white walls and a black-framed mirror',
+    'outdoor setting with a water slide and pool area in the background',
+    'in a kitchen, with a table and cabinets visible in the background',
+    'a hotel room with a desk, mirror, and framed artwork on the wall',
+    'indoor, with white walls and a kitchen visible in the background',
+    'outdoor, modern building with glass windows, blurred background',
+    'indoor event with people walking and banners in the background',
+    'outdoor setting with greenery and a building in the background',
+    'in a bedroom with a bed and pillows visible in the background',
+    'indoor setting with a bed and various items in the background',
+    'lying on a bed with a white headboard and light-colored walls',
+    'outdoor seating area with a fence and trees in the background',
+    'outdoor setting with greenery and buildings in the background',
+    'a bedroom with a bed, a lamp, and various items on a dresser',
+    'indoor setting with a dark floor and a yellow wall with text',
+    'outdoor pool area with a building and sky in the background',
+    'Modern studio with a vibrant blue and yellow background featuring abstract shapes and arrows',
+    'Cozy living room with a window showing a nighttime view of trees and a motorcycle outside',
+    'Room with a red bicycle and a poster of teenage mutant ninja turtles in the background',
+    'Cozy bedroom setting with a silver-framed mirror and a green plant in the background',
+    'Room with a white wall and a framed picture of a snowy landscape in the background',
+    'Modern bathroom with a marble countertop and a large mirror reflecting her image',
+    'Bedroom with a beige bedspread and a nightstand with a water bottle and a phone',
+    'A bed in a dimly lit room with a wooden headboard and a fan in the background',
+    'Dimly lit room with a purple and black background featuring abstract designs',
+    'Dimly lit bedroom with a black bedspread and a white door in the background',
+    'An office setting with a wooden cabinet and a whiteboard in the background',
+    'Cozy bedroom setting with soft lighting and a television in the background',
+    'Bathroom with a pink bath sponge and various toiletries in the background',
+    'Cozy living room with purple lighting and string lights in the background',
+    'Cozy bedroom setting with purple lighting and a window in the background',
+    'Cozy living room setting with a couch and a white wall in the background',
+    'A bedroom with a pink laundry basket and a white wall in the background',
+    'A bed with a stuffed animal and purple string lights in the background',
+    'Bedroom with a pink laundry basket and a white wall in the background',
+    'A bed with a white headboard adorned with greenery and white flowers',
+    'Bathroom has white tiled walls and a white door with a silver handle',
+    'Cozy bedroom setting with soft lighting and a lamp in the background',
+    'Cozy bedroom with a floral-patterned rug and a white metal bed frame',
+    'Cozy living room with a laundry basket and clothes in the background',
+    'Dimly lit room with a white headboard and a black cat toy on a shelf',
+    'A balcony with a tropical backdrop of palm leaves and lush greenery',
+    'A bed with a white headboard and a blue and green patterned blanket',
+    'A bedroom with a bed and a black and white pillow in the background',
+    'Cozy room with shelves filled with stuffed animals and a green wall',
+    'A bathroom with a white bathtub and a white door in the background',
+    'A kitchen with a tiled floor and a white cabinet in the background',
+    'Dimly lit room with a wooden headboard and a fan in the background',
+    'A bed in a cozy bedroom with a window showing a view of the ocean',
+    'A bedroom with a large poster of a cosmic scene in the background',
+    'Bathroom with a shower curtain and a towel rack in the background',
+    'Bedroom with a bed and a black and white pillow in the background',
+    'Cozy room with wooden walls and a window showing greenery outside',
+    'Dimly lit bedroom with a purple bedspread and a wooden nightstand',
+    'Dimly lit bedroom with soft natural light coming in from a window',
+    'Bathroom with a white bathtub and a white door in the background',
+    'Bedroom with a wooden headboard and a pile of clothes on the bed',
+    'Cozy room with a pizza box and a window with purple fairy lights',
+    'Dimly lit room with shelves filled with stuffed animals and toys',
+    'Room with a white wall and a piece of abstract art hanging on it',
+    'A bed with a black and white blanket featuring cartoon penguins',
+    'A kitchen counter with a plate of cake topped with strawberries',
+    'Bedroom with a large poster of a cosmic scene in the background',
+    'Dimly lit room with a large poster of a space scene on the wall',
+    'A living room with wooden floors and a couch in the background',
+    'Dimly lit room with a desk and various items in the background',
+    'Room with a yellow door and a bulletin board in the background',
+    'A balcony with a turquoise umbrella and a wicker chair nearby',
+    'A kitchen with a light-colored backsplash and wooden cabinets',
+    'Cozy living room with a beige wall and a window with curtains',
+    'Cozy living room with a couch and framed pictures on the wall',
+    'Dimly lit room with blue walls and a window in the background',
+    'Dimly lit room with soft sunlight casting shadows on her body',
+    'Room with neutral colors and a potted plant in the background',
+    'Cozy living room with soft lighting and a relaxed atmosphere',
+    'Dimly lit room with a black fluffy blanket and a gray pillow',
+    'Living room with wooden floors and a couch in the background',
+    'Room with a patterned rug and a television in the background',
+    'A bathroom with a towel rack and a shower in the background',
+    'A bed with a purple and pink light string in the background',
+    'A bed with a red box and a stack of books in the background',
+    'A bed with purple and white string lights in the background',
+    'A kitchen with a tiled floor and cabinets in the background',
+    'Bedroom with a wooden nightstand and a dog lying on the bed',
+    'Cozy bedroom setting with clothes hanging in the background',
+    'Cozy room with a patterned rug and a door in the background',
+    'Modern living room with a light blue wall in the background',
+    'Room with a white door and a green vine hanging on the wall',
+    'A bedroom setting with soft lighting and a cozy atmosphere',
+    'Bedroom with a patterned bedspread and a light blue pillow',
+    'Cozy bedroom setting with soft lighting and a relaxed pose',
+    'Cozy bedroom with a bed and various items scattered around',
+    'Cozy bedroom with a white ceiling and a window with blinds',
+    'Cozy bedroom with soft lighting and a window with curtains',
+    'Dimly lit bedroom with a bed and shelves in the background',
+    'A bathroom with a towel rack and a door in the background',
+    'A bedroom setting with a bed and a desk in the background',
+    'A bedroom with a blue blanket and a fan in the background',
+    'A bedroom with a white bed and a window in the background',
+    'Bathroom with a towel rack and a shower in the background',
+    'Bedroom with a white wall and a bed with colorful pillows',
+    'Cozy bedroom setting with soft lighting and pastel colors',
+    'Cozy bedroom with a white bedspread and a white headboard',
+    'Cozy room with a white door and a plant in the background',
+    'Dimly lit room with a white door and a poster on the wall',
+    'Dimly lit room with purple fairy lights in the background',
+    'Room with wooden furniture and a window in the background',
+    'A bedroom with a pizza-themed banner hanging on the wall',
+    'Bathroom has a white sink and a mirror with a pink frame',
+    'Bedroom setting with soft lighting and a cozy atmosphere',
+    'Cozy bedroom with soft lighting and a playful atmosphere',
+    'Dimly lit room with a desk and a chair in the background',
+    'A bed with a view of a cityscape through a large window',
+    'Bathroom with a towel rack and a door in the background',
+    'Bedroom setting with a bed and a desk in the background',
+    'Dimly lit room with a bottle of water and a pack of cigarettes on the table next to her',
+    'Cozy room with a wooden chair and a colorful rug featuring a peacock design in the b',
+    'In an outdoor cafe setting with colorful decorations and a brick wall in the backgr',
+    'Cozy bedroom with a wooden dresser and a closet filled with various clothing items',
+    'Cozy bedroom with a yellow blanket and a shelf with various items in the backgroun',
+    'On a balcony overlooking a scenic desert landscape with mountains in the backgroun',
+    'Cozy living room with a wooden bookshelf and a tall yellow vase in the background',
+    'Dimly lit bedroom with a metal headboard and a bed with a floral-patterned pillow',
+    'In an office setting with a yellow table and black office chair in the background',
+    'On a chair in a cozy living room with a coffee table and a bookshelf in the back',
+    'Cozy bedroom with a green carpet and a black laptop on a desk in the background',
+    'Cozy living room with a wooden cabinet and patterned curtains in the background',
+    'Dimly lit room with a green box and a small object on a shelf in the background',
+    'Dimly lit room with a wooden floor and a red Coca-Cola bottle in the background',
+    'In a store setting with comic book displays and a large poster of a bikini-clad',
+    'Bathroom has a vintage feel with a light switch and a framed picture on the wa',
+    'Bathroom with a white bathtub and a green bottle of shampoo or conditioner flo',
+    'Dimly lit room with wooden paneling on the walls and a table in the background',
+    'In a bathroom setting with a wooden cabinet and a white door in the background',
+    'In a bathroom setting with a wooden door and a white cabinet in the background',
+    'On a bed in a dimly lit room with a dark-colored headboard and a patterned bed',
+    'On a bed in a dimly lit room with a headboard and some boxes in the background',
+    'On a bed in a dimly lit room with a plaid blanket and a red storage bin in the',
+    'On a bed in a dimly lit room with a wooden headboard and a green and white che',
+    'Dimly lit bedroom with a wooden headboard and a dark floral patterned blanket',
+    'Dimly lit room with a wooden floor and a dark-colored couch in the background',
+    'In a car with a pink and black background featuring a character from the Star',
+    'Outdoor setting with a clear sky and some greenery visible through the window',
+    'Cozy living room setting with a wooden lamp and a framed picture on the wall',
+    'Cozy living room with a red pillow and a laptop on a table in the background',
+    'Cozy living room with a vintage radio and Christmas lights in the background',
+    'Dimly lit bedroom setting with a headboard and some clothes scattered around',
+    'Dimly lit room with a wooden chair and a bottle of alcohol in the background',
+    'Modern bathroom with a white countertop and a window with light filtering in',
+    "Room with a backdrop featuring an American flag and a sign reading 'Vegas PG",
+    'Bathroom has a purple bath mat on the floor and a white bathtub to the left',
+    'Casual indoor setting with a pink laptop and a white wall in the background',
+    'Cozy bedroom with a pink bedspread and a green and white patterned blanket',
+    'Cozy room with a sewing machine and various art supplies in the background',
+    'Dimly lit room with a yellow wall and a dark wooden door in the background',
+    'Casual indoor setting with a computer monitor and books in the background',
+    'Cozy bedroom setting with patterned wallpaper and a bed in the background',
+    'Cozy bedroom with a striped pillow and a wooden dresser in the background',
+    'Bathroom with a purple shower curtain and a white door in the background',
+    'Cozy bedroom with a plaid blanket and a stuffed animal in the background',
+    'In a bathroom with white tiled walls and a red towel hanging on the wall',
+    'On a bed with her arms behind her head and one hand resting on her thigh',
+    'Cozy bedroom with white curtains and a small shelf with a colorful item',
+    'Dimly lit bedroom with a striped bedspread and a nightstand with a lamp',
+    'In a bedroom with a wooden dresser and a framed photo in the background',
+    'Room with polka-dotted wallpaper and a wooden cabinet in the background',
+    'Dimly lit room with a carpeted floor and a trash can in the background',
+    'Outdoor setting with a pool or similar body of water in the background',
+    'Cozy room with a fireplace and shelves filled with toys and figurines',
+    'Dimly lit room with a wall socket and a black chair in the background',
+    'Dimly lit room with a wooden floor and a white door in the background',
+    'Dimly lit room with a wooden floor and a white wall in the background',
+    'In a bathroom with a white bathtub and a towel rack in the background',
+    'In a bathroom with a white wall and a light fixture in the background',
+    'In a bedroom with a wooden headboard and a framed picture on the wall',
+    'Indoor setting with a vending machine and a counter in the background',
+    'On a couch in a dimly lit room with a white curtain in the background',
+    'Cozy bedroom with colorful patterned curtains and a wooden headboard',
+    'Dimly lit room with a wooden floor and a bookshelf in the background',
+    'Cozy living room with a dark-colored couch and a poster on the wall',
+    'Cozy room with a yellow blanket and a white shelf in the background',
+    'Dimly lit bathroom with a towel rack and a mirror in the background',
+    'In a bathroom with a white bathtub and towel rack in the background',
+    'In a bedroom with a wooden headboard and floral-patterned bedspread',
+    'On a bed with a pink pillow and a green and black patterned blanket',
+    'Room with a sewing machine and various items on the wall behind her',
+    'Room with various electronic equipment and cables in the background',
+    'Bedroom with a blue storage box and some clothes in the background',
+    'Bedroom with a floral bedspread and a white wall in the background',
+    'Cozy bedroom with a red bedspread and a window with sheer curtains',
+    'Cozy living room with soft lighting and framed artwork on the wall',
+    'Cozy room with a striped rug and a white cabinet in the background',
+    'Dimly lit room with a blue wall and a white door in the background',
+    'Dimly lit room with a wooden door and a framed picture on the wall',
+    'In a garden setting with plants and a brick wall in the background',
+    'In a hotel room with colorful curtains and a bed in the background',
+    'Bathroom with a toilet and a towel rack visible in the background',
+    'Bathroom with a towel rack and a bottle of soap in the background',
+    'Dimly lit room with a beige wall and a window with white curtains',
+    'Dimly lit room with a window with closed blinds in the background',
+    'Dimly lit room with exposed brick walls and a yellow wall hanging',
+    'In a bathroom with tiled walls and a towel rack in the background',
+    'In a garden with lush greenery and a stone wall in the background',
+    'On a bed in a cozy room with a lamp and a shelf in the background',
+    'Cozy bedroom setting with soft lighting and a relaxed atmosphere',
+    'Dimly lit room with a neutral-colored wall and a patterned couch',
+    'Dimly lit room with a window with white blinds in the background',
+    'Modern bathroom with a black countertop and a gold-framed mirror',
+    'On a bed with a striped blanket and a red wall in the background',
+    'Bathroom has light blue and white tiles with decorative borders',
+    'Bathroom with a wooden floor and a mirror with a colorful frame',
+    'Cozy bedroom with a wooden floor and a window in the background',
+    'Cozy room with a white wall and a small table in the background',
+    'Dimly lit bedroom with a bed and some clothes in the background',
+    'Dimly lit room with a white door and a light switch on the wall',
+]
+
+
+# Move all locations from the TEST node into the main node locations
+# (deduplicated, keeping order of existing LOCATIONS first)
+_seen_locs = {_norm_tag(x) for x in LOCATIONS}
+for _loc in TEST_LOCATIONS:
+    _key = _norm_tag(_loc)
+    if _key not in _seen_locs:
+        LOCATIONS.append(_loc)
+        _seen_locs.add(_key)
+del _seen_locs
+
+def _ensure_random_none(lst):
+    """Guarantee Random and None are the first two entries."""
+    rest = [x for x in lst if x not in ("Random", "None")]
+    return ["Random", "None"] + rest
+
+TEST_BODY_TYPES = _ensure_random_none(ALL_BODY_TYPES)
+TEST_HAIR_COLORS = _ensure_random_none(HAIR_COLORS)
+TEST_HAIR_STYLES = _ensure_random_none(ALL_HAIRSTYLES)
+TEST_EYE_COLORS = _ensure_random_none(EYE_COLORS)
+TEST_SKIN = _ensure_random_none(SKIN_TYPES)
+TEST_BREAST_SIZES = _ensure_random_none(BREAST_SIZES)
+TEST_BREAST_SHAPES = _ensure_random_none(BREAST_SHAPES)
+TEST_NIPPLES = _ensure_random_none(NIPPLES)
+TEST_EXPRESSIONS = _ensure_random_none(EXPRESSIONS)
+TEST_CUM = _ensure_random_none(CUM_OPTIONS)
+TEST_SOLO_NSFW = _ensure_random_none(SOLO_NSFW)
+TEST_COLORS = _ensure_random_none(COLORS)
+TEST_ACCESSORIES = _ensure_random_none(ACCESSORIES)
+TEST_HEADWEAR = _ensure_random_none(HEADWEAR)
+TEST_FOOTWEAR = _ensure_random_none(FOOTWEAR)
+
+TEST_MATERIALS = [
+    "Random", "None",
+    # Transparent / sheer
+    "transparent", "sheer", "translucent", "see-through", "semi-transparent", "crystal clear",
+    # Plastics & synthetics
+    "plastic", "PVC", "vinyl", "latex", "rubber", "silicone", "jelly", "gel",
+    "spandex", "lycra", "nylon", "polyester", "acrylic", "neoprene",
+    # Luxury fabrics
+    "silk", "satin", "velvet", "velour", "chiffon", "organza", "tulle", "lace",
+    "mesh", "fishnet", "tulle mesh", "sheer lace",
+    # Natural & classic
+    "cotton", "linen", "wool", "cashmere", "denim", "canvas", "leather", "suede",
+    "faux leather", "patent leather", "nubuck",
+    # Shiny / metallic / special
+    "metallic", "chrome", "metallic foil", "sequined", "glittery", "holographic",
+    "iridescent", "pearlescent", "wet-look", "glossy", "shiny", "matte", "brushed metal",
+    # Soft / fuzzy / other
+    "fleece", "fur", "faux fur", "plush", "velvet soft", "microfiber",
+    "latex rubber", "shiny latex", "matte latex", "transparent latex",
+    "clear plastic", "translucent plastic", "hard plastic", "soft plastic",
+    "glass", "crystal", "diamond", "ice", "wet skin", "oiled", "wet-look fabric"
+]
+
+MATERIALS = TEST_MATERIALS
+
+# --- Lewd / versatility controls ---
+INTENSITY_LEVELS = [
+    "Random", "None", "sfw", "suggestive", "sexy", "explicit", "extreme"
+]
+
+
+CLOTHING_FIT = [
+    "Random", "None",
+    "perfect fit",
+    "too small",
+    "small",
+    "too tight",
+    "tight",
+    "form-fitting",
+    "too big",
+    "oversized",
+    "too loose",
+    "loose",
+    "baggy",
+    "stretched tight",
+    "barely fitting",
+    "snug",
+]
+
+CLOTHING_STATES = [
+    "Random", "None",
+    "fully clothed",
+    "slightly disheveled",
+    "partially undressed",
+    "clothes pulled aside",
+    "breasts out",
+    "pants pulled down",
+    "skirt hiked up",
+    "underwear only",
+    "lingerie only",
+    "soaked clothes",
+    "see-through wet clothes",
+    "torn clothes",
+    "clothes around ankles",
+    "half-dressed",
+    "nude",
+    "topless",
+    "bottomless",
+]
+
+LEWD_FOCUS = [
+    "Random", "None",
+    "breasts focus",
+    "ass focus",
+    "thighs focus",
+    "legs focus",
+    "hips focus",
+    "crotch focus",
+    "cameltoe focus",
+    "cleavage focus",
+    "midriff focus",
+    "sweaty body focus",
+    "wet skin focus",
+    "afterglow",
+    "undressing moment",
+    "wardrobe malfunction",
+    "presenting body",
+]
+
+AROUSAL_STATES = [
+    "Random", "None",
+    "lightly flushed",
+    "flushed cheeks",
+    "flushed with arousal",
+    "heavy breathing",
+    "trembling slightly",
+    "aroused",
+    "very aroused",
+    "on the edge",
+    "post-orgasm glow",
+    "afterglow",
+]
+
+SKIN_SHEEN = [
+    "Random", "None",
+    "natural skin",
+    "light sweat",
+    "glistening sweat",
+    "body oil",
+    "lotion sheen",
+    "wet skin",
+    "water droplets on skin",
+    "rain-soaked skin",
+    "oiled body",
+    "shiny skin",
+]
+
+GENITAL_VISIBILITY = [
+    "Random", "None",
+    "covered",
+    "outline visible",
+    "cameltoe",
+    "bulge",
+    "partially visible",
+    "visible through fabric",
+    "exposed",
+    "spread",
+]
+
+VIEWER_RELATION = [
+    "Random", "None",
+    "looking at viewer",
+    "seductive eye contact",
+    "bedroom eyes at viewer",
+    "inviting the viewer",
+    "presenting to viewer",
+    "caught by viewer",
+    "being watched",
+    "from viewer's POV",
+    "reaching toward viewer",
+    "beckoning viewer",
+]
+
+TEASE_ACTIONS = [
+    "Random", "None",
+    "biting lip",
+    "arching back",
+    "hands on thighs",
+    "hand between thighs",
+    "touching own chest",
+    "pulling at clothing",
+    "skirt lifted slightly",
+    "leaning forward",
+    "legs slightly spread",
+    "knees together shyly",
+    "hips tilted",
+    "back arched invitingly",
+    "grinding lightly",
+    "self-touch over clothes",
+    "clothed teasing",
+]
+
+SCENARIO_PRESETS = [
+    "Random", "None",
+    # soft / everyday
+    "bedroom morning after",
+    "shower steam",
+    "bath bubbles",
+    "poolside teasing",
+    "late night couch",
+    "hotel room evening",
+    "rain soaked outdoors",
+    "gym locker room",
+    "office after hours",
+    "mirror selfie lewd",
+    "kneeling presentation",
+    "masquerade seduction",
+    "private dance",
+    # caught
+    "caught changing",
+    "caught masturbating",
+    "caught in the shower",
+    "caught in bed",
+    "caught touching herself",
+    "caught touching himself",
+    "caught watching porn",
+    "caught half-dressed",
+    "door opened mid-act",
+    "roommate walks in",
+    "partner walks in",
+    # spying / voyeur
+    "spying through doorway",
+    "spying through window",
+    "spying through keyhole",
+    "spying from closet",
+    "hidden camera view",
+    "peeping from hallway",
+    "watching from shadows",
+    "voyeur at the window",
+    "seen undressing unaware",
+    "watched while bathing",
+    "watched while sleeping nude",
+    "spied on at the gym",
+    "spied on in locker room",
+    # public risk / almost caught
+    "almost caught in public",
+    "risky public teasing",
+    "car at night",
+    "dressing room thrill",
+    "balcony at night",
+]
+
+
+# Intensity-driven phrase banks (Flux)
+INTENSITY_FLUX = {
+    "sfw": [],
+    "suggestive": [
+        "subtle allure",
+        "softly inviting presence",
+    ],
+    "sexy": [
+        "undeniably sensual",
+        "skin warm with desire",
+        "lips slightly parted",
+    ],
+    "explicit": [
+        "openly erotic",
+        "body language heavy with lust",
+        "breathing quickened",
+    ],
+    "extreme": [
+        "raw carnal energy",
+        "lost in pleasure",
+        "utterly shameless",
+        "body trembling with need",
+    ],
+}
+
+INTENSITY_PONY = {
+    "sfw": ["safe"],
+    "suggestive": ["seductive", "alluring"],
+    "sexy": ["sexy", "sensual", "erotic"],
+    "explicit": ["nsfw", "explicit", "lewd"],
+    "extreme": ["nsfw", "explicit", "lewd", "obscene", "ahegao"],
+}
+
+LEWD_FOCUS_FLUX = {
+    "breasts focus": "emphasis on the chest and cleavage",
+    "ass focus": "emphasis on the hips and backside",
+    "thighs focus": "emphasis on soft thighs",
+    "legs focus": "long legs drawn into focus",
+    "hips focus": "hands framing the hips",
+    "crotch focus": "attention drawn between the legs",
+    "cameltoe focus": "fabric tight enough to show a cameltoe",
+    "cleavage focus": "deep cleavage on display",
+    "midriff focus": "bare midriff in focus",
+    "sweaty body focus": "skin shining with sweat",
+    "wet skin focus": "wet skin catching the light",
+    "afterglow": "relaxed afterglow on the skin and face",
+    "undressing moment": "caught mid-undress",
+    "wardrobe malfunction": "clothing slipping out of place",
+    "presenting body": "body presented openly",
+}
+
+LEWD_FOCUS_PONY = {
+    "breasts focus": "breasts focus, cleavage",
+    "ass focus": "ass focus, hips",
+    "thighs focus": "thighs, thick thighs",
+    "legs focus": "long legs, legs focus",
+    "hips focus": "wide hips, hips focus",
+    "crotch focus": "crotch focus",
+    "cameltoe focus": "cameltoe",
+    "cleavage focus": "cleavage, deep cleavage",
+    "midriff focus": "midriff, navel",
+    "sweaty body focus": "sweat, shiny skin",
+    "wet skin focus": "wet skin, wet",
+    "afterglow": "afterglow, post orgasm",
+    "undressing moment": "undressing, partially undressed",
+    "wardrobe malfunction": "wardrobe malfunction",
+    "presenting body": "presenting, presenting ass",
+}
+
+SCENARIO_HINTS = {
+    "bedroom morning after": ("messy bedroom in soft morning light", "soft morning light", "intimate"),
+    "shower steam": ("steamy shower", "foggy bathroom air", "wet"),
+    "bath bubbles": ("bathtub filled with bubbles", "warm bathroom light", "relaxed"),
+    "poolside teasing": ("poolside lounge", "bright daylight", "sun-kissed"),
+    "office after hours": ("dim empty office", "desk lamp light", "forbidden"),
+    "mirror selfie lewd": ("in front of a bedroom mirror", "phone selfie angle", "mirror"),
+    "kneeling presentation": ("kneeling on the floor", "looking up", "submissive"),
+    "late night couch": ("dim living room couch", "TV glow", "intimate"),
+    "hotel room evening": ("hotel room at night", "warm lamp light", "affair"),
+    "rain soaked outdoors": ("rain-soaked street", "wet night", "drenched"),
+    "gym locker room": ("gym locker room", "fluorescent light", "after workout"),
+    "masquerade seduction": ("masquerade party", "candlelight", "mysterious"),
+    "private dance": ("private room", "moody club lighting", "performance"),
+    # caught
+    "caught changing": ("bedroom mid-change", "doorway light", "surprised"),
+    "caught masturbating": ("private room, caught mid-masturbation", "harsh sudden light from the doorway", "shocked and exposed"),
+    "caught in the shower": ("steamy shower, interrupted", "bathroom light", "caught and wet"),
+    "caught in bed": ("bedroom, sheets tangled, interrupted", "bedside lamp", "caught in bed"),
+    "caught touching herself": ("caught with a hand between her thighs", "doorway light", "embarrassed arousal"),
+    "caught touching himself": ("caught with a hand on himself", "doorway light", "embarrassed arousal"),
+    "caught watching porn": ("glow of a screen, caught watching adult video", "screen light on the face", "guilty pleasure"),
+    "caught half-dressed": ("half-dressed when the door opens", "hallway light", "startled"),
+    "door opened mid-act": ("door swinging open mid-act", "sudden hallway light", "interrupted"),
+    "roommate walks in": ("shared apartment, roommate in the doorway", "overhead light", "awkward tension"),
+    "partner walks in": ("partner standing in the doorway", "warm indoor light", "caught by partner"),
+    # spying
+    "spying through doorway": ("view through a cracked doorway", "dim interior light", "voyeuristic"),
+    "spying through window": ("view through a window from outside", "window light", "secretive"),
+    "spying through keyhole": ("keyhole POV into a private room", "narrow keyhole framing", "voyeuristic"),
+    "spying from closet": ("watching from inside a dark closet", "closet slats of light", "hidden"),
+    "hidden camera view": ("hidden camera angle in a private room", "slightly elevated CCTV-like view", "surveillance"),
+    "peeping from hallway": ("peeping from a dark hallway", "spill of room light", "sneaking"),
+    "watching from shadows": ("observer hidden in deep shadow", "subject lit, watcher dark", "predatory quiet"),
+    "voyeur at the window": ("voyeur at a lit window at night", "warm interior glow", "forbidden watch"),
+    "seen undressing unaware": ("subject undressing, unaware of being watched", "bedroom light", "unaware"),
+    "watched while bathing": ("subject bathing, watched unseen", "soft bathroom light", "private moment observed"),
+    "watched while sleeping nude": ("nude sleeper watched from the bedside", "moonlight", "vulnerable"),
+    "spied on at the gym": ("gym floor, observed from a distance", "bright gym lights", "public scrutiny"),
+    "spied on in locker room": ("locker room, watched from behind lockers", "harsh fluorescent light", "invasive"),
+    # public / risk
+    "almost caught in public": ("semi-public space, risk of being seen", "mixed ambient light", "risky"),
+    "risky public teasing": ("public setting with discreet teasing", "everyday ambient light", "thrill"),
+    "car at night": ("parked car at night", "dashboard and streetlight glow", "secret"),
+    "dressing room thrill": ("clothing store dressing room", "bright mirror lights", "forbidden"),
+    "balcony at night": ("apartment balcony at night", "city lights", "exposed night air"),
+}
+
+
+
+
+
+# --- HELPER FUNCTIONS ---
+
+def get_smart_random(category_list, seed, exclude_none=True):
+    pool = [x for x in category_list if x != "Random" and (not exclude_none or x != "None")]
+    if not pool:
+        return ""
+    random.seed(seed)
+    return random.choice(pool)
+
+def _clean(val):
+    """Return empty string if value is None / Random / None-option."""
+    if not val or val in ("Random", "None", "none"):
+        return ""
+    return str(val).replace("_", " ").strip()
+
+def _join_natural(parts):
+    """Join non-empty parts with commas and spaces, cleaned."""
+    cleaned = [p for p in (_clean(x) for x in parts) if p]
+    return ", ".join(cleaned)
+
+
+def _apply_color_material(clothing, clothing_color, material, seed, clothing_pool=None):
+    """Prefix clothing with color + material for natural Flux phrases."""
+    def _resolve(choice, data, offset):
+        if choice is None:
+            return ""
+        s = str(choice).strip()
+        if not s or s.lower() in ("none", "null", "undefined"):
+            return ""
+        if s == "Random":
+            return (get_smart_random(data, seed + offset) or "").replace("_", " ").strip()
+        return s.replace("_", " ").strip()
+
+    pool = clothing_pool or TEST_CLOTHING
+    r_mat = _resolve(material, MATERIALS, 99)
+    r_col = _resolve(clothing_color, COLORS, 12)
+    _hue = {"red","blue","green","yellow","pink","purple","black","white","orange","brown","grey","gray","beige","gold","silver","navy","maroon","cyan","magenta","teal","cream","ivory","coral","lavender","burgundy","khaki"}
+    _always = {"transparent","sheer","translucent","see-through","semi-transparent","clear","crystal clear","invisible"}
+
+    if clothing and str(clothing).strip().lower() not in ("none", ""):
+        if clothing == "Random":
+            clothing = get_smart_random(pool, seed + 8) or ""
+        if clothing:
+            clothing = clothing.strip()
+            low = clothing.lower()
+            if low.startswith("a "):
+                clothing = clothing[2:].lstrip()
+            elif low.startswith("an "):
+                clothing = clothing[3:].lstrip()
+            first = clothing.split()[0].lower() if clothing else ""
+            bits = []
+            if r_col and (r_col.lower() in _always or first not in _hue):
+                bits.append(r_col.lower())
+            if r_mat and first != r_mat.lower() and r_mat.lower() not in clothing.lower()[:50]:
+                bits.append(r_mat.lower())
+            return ((" ".join(bits) + " " + clothing).strip() if bits else clothing), "None"
+    elif r_mat or r_col:
+        bits = [b.lower() for b in (r_col, r_mat) if b]
+        return (" ".join(bits) + " outfit"), "None"
+    return "None", "None"
+
+# --- NODES ---
+
+class CR_Pony_Subject:
+    def __init__(self):
+        pass
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "gender": (GENDERS, {"default": "female"}),
+                "age": (AGES, {"default": "25"}),
+                "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
+                "body_type": (ALL_BODY_TYPES, {"default": "slim body"}),
+                "skin_texture": (SKIN_TYPES, {"default": "pale skin"}),
+                "hair_color": (HAIR_COLORS, {"default": "platinum blonde"}),
+                "hair_style": (ALL_HAIRSTYLES, {"default": "messy bun"}),
+                "eye_color": (EYE_COLORS, {"default": "blue eyes"}),
+                "clothing": (CLOTHING, {"default": "Random"}),
+                "clothing_color": (COLORS, {"default": "None"}),
+                "headwear": (HEADWEAR, {"default": "None"}),
+                "shoes": (FOOTWEAR, {"default": "None"}),
+                "accessories": (ACCESSORIES, {"default": "None"}),
+                "pose": (ALL_POSES, {"default": "standing elegantly"}),
+                "breast_size": (BREAST_SIZES, {"default": "medium breasts"}),
+                "breast_shape": (BREAST_SHAPES, {"default": "natural breasts"}),
+                "nipples": (NIPPLES, {"default": "None"}),
+            },
+            "optional": {
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                "face_shape": (FACE_SHAPES, {"default": "None"}),
+                "expression": (EXPRESSIONS, {"default": "None"}),
+                "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
+                "cum": (CUM_OPTIONS, {"default": "None"}),
+                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
+                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+            }
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("subject_prompt",)
+    FUNCTION = "generate_subject"
+    CATEGORY = "Realistic Prompt Generator"
+
+
+    def generate_subject(self, seed, gender, age, ethnicity, body_type, skin_texture,
+                        hair_color, hair_style, eye_color, clothing, clothing_color,
+                        headwear, shoes, accessories,
+                        pose, breast_size, breast_shape, nipples,
+                        custom_tags="",
+                        leg_feature="None", butt_feature="None", pubic_hair="None",
+                        face_shape="None", expression="None", expression_mode="any",
+                        hair_length="None", cum="None", solo_nsfw="None",
+                        extra_clothing_tags="", prompt_style="flux",
+                        intensity="None", clothing_state="None", clothing_fit="None", lewd_focus="None",
+                        arousal="None", skin_sheen="None", genital_visibility="None",
+                        viewer_relation="None", tease_action="None"):
+
+        random.seed(seed)
+        style = (prompt_style or "flux").lower().strip()
+
+        def resolve(choice, data, offset=0):
+            if choice is None:
+                return ""
+            s = str(choice).strip()
+            if not s or s.lower() in ("none", "null", "undefined"):
+                return ""
+            if s == "Random":
+                return (get_smart_random(data, seed + offset) or "").replace("_", " ").strip()
+            return s.replace("_", " ").strip()
+
+        r_gender = resolve(gender, GENDERS, 1) or "female"
+        if r_gender not in ("female", "male", "futa", "other"):
+            r_gender = "female"
+        r_age = resolve(age, AGES, 2) or "25"
+        r_eth = resolve(ethnicity, ETHNICITIES, 3)
+        r_body = resolve(body_type, ALL_BODY_TYPES, 4)
+        r_skin = resolve(skin_texture, SKIN_TYPES, 5)
+        r_h_color = resolve(hair_color, HAIR_COLORS, 6)
+        r_h_style = resolve(hair_style, ALL_HAIRSTYLES, 7)
+        r_hlen = resolve(hair_length, HAIR_LENGTHS, 8)
+        r_eyes = resolve(eye_color, EYE_COLORS, 9)
+        r_clothing = resolve(clothing, CLOTHING, 10)
+        r_col = resolve(clothing_color, COLORS, 11)
+        r_head = resolve(headwear, HEADWEAR, 12)
+        r_shoes = resolve(shoes, FOOTWEAR, 13)
+        r_acc = resolve(accessories, ACCESSORIES, 14)
+        r_pose = resolve(pose, ALL_POSES, 15)
+        r_bsize = resolve(breast_size, BREAST_SIZES, 16)
+        r_bshape = resolve(breast_shape, BREAST_SHAPES, 17)
+        r_nip = resolve(nipples, NIPPLES, 18)
+        r_leg = resolve(leg_feature, LEG_FEATURES, 19)
+        r_butt = resolve(butt_feature, BUTT_FEATURES, 20)
+        r_pubic = resolve(pubic_hair, PUBIC_HAIR, 21)
+        r_face = resolve(face_shape, FACE_SHAPES, 22)
+        r_cum = resolve(cum, CUM_OPTIONS, 23)
+        r_solo = resolve(solo_nsfw, SOLO_NSFW, 24)
+        if not intensity or str(intensity).strip() in ("None", "none", ""):
+            r_intensity = ""
+        elif intensity == "Random":
+            pool = [x for x in INTENSITY_LEVELS if x not in ("Random", "None")]
+            r_intensity = get_smart_random(["Random"] + pool, seed + 29) or ""
+            if r_intensity in ("Random", "None"):
+                r_intensity = ""
+        else:
+            r_intensity = str(intensity).strip()
+        r_cstate = resolve(clothing_state, CLOTHING_STATES, 30)
+        r_fit = resolve(clothing_fit, CLOTHING_FIT, 37)
+        r_focus = resolve(lewd_focus, LEWD_FOCUS, 31)
+        r_arousal = resolve(arousal, AROUSAL_STATES, 32)
+        r_sheen = resolve(skin_sheen, SKIN_SHEEN, 33)
+        r_gen = resolve(genital_visibility, GENITAL_VISIBILITY, 34)
+        r_viewer = resolve(viewer_relation, VIEWER_RELATION, 35)
+        r_tease = resolve(tease_action, TEASE_ACTIONS, 36)
+
+        # Expression with mode filter
+        if expression == "Random":
+            if expression_mode == "positive only":
+                pool = POSITIVE_EXPRESSIONS
+            elif expression_mode == "negative only":
+                pool = NEGATIVE_EXPRESSIONS
+            else:
+                pool = [x for x in EXPRESSIONS if x not in ("Random", "None")]
+            r_expr = (get_smart_random(["Random"] + pool, seed + 25) if pool else "") or ""
+            if r_expr in ("Random", "None"):
+                r_expr = ""
+        else:
+            r_expr = resolve(expression, EXPRESSIONS, 25)
+
+        # --- PONY TAG MODE ---
+        if style == "pony":
+            tags = []
+            if r_gender == "female":
+                tags.append("1girl")
+            elif r_gender == "male":
+                tags.append("1boy")
+            elif r_gender == "futa":
+                tags.append("1girl, futa")
+            if r_age:
+                tags.append(f"{r_age} years old" if r_age not in ("MILF", "mature") else r_age)
+            if r_eth and r_eth.lower() != "caucasian":
+                tags.append(r_eth)
+            def _hair_tag(color, style, length):
+                bits = []
+                if length:
+                    bits.append(length.replace(" hair","").strip())
+                if color:
+                    bits.append(color.replace(" hair","").strip())
+                if style:
+                    s = style if "hair" in style.lower() else style + " hair"
+                    bits.append(s)
+                elif bits:
+                    bits.append("hair")
+                t = " ".join(bits)
+                while "hair hair" in t:
+                    t = t.replace("hair hair", "hair")
+                return t
+            ht = _hair_tag(r_h_color, r_h_style, r_hlen)
+            if ht:
+                tags.append(ht)
+            for v in (r_body, r_skin, r_face, r_eyes, r_bsize, r_bshape, r_nip, r_leg, r_butt, r_pubic, r_expr):
+                if v:
+                    tags.append(v)
+            wear = []
+            if r_clothing:
+                wear.append(r_clothing)
+            if r_head:
+                wear.append(r_head)
+            if r_shoes:
+                wear.append(r_shoes)
+            if r_acc:
+                wear.append(r_acc)
+            if wear:
+                tags.extend(wear)
+            if r_pose:
+                tags.append(r_pose)
+            if r_solo:
+                tags.append(r_solo)
+            if r_cum:
+                tags.append(r_cum)
+            if r_cstate:
+                tags.append(r_cstate)
+            if r_fit:
+                tags.append(r_fit + " fit" if "fit" not in r_fit.lower() and r_fit not in ("too small", "too big", "too tight", "too loose", "small", "tight", "loose", "snug", "baggy", "oversized", "form-fitting", "stretched tight", "barely fitting", "perfect fit") else r_fit)
+            if r_focus and r_focus in LEWD_FOCUS_PONY:
+                tags.append(LEWD_FOCUS_PONY[r_focus])
+            elif r_focus:
+                tags.append(r_focus)
+            if r_arousal:
+                tags.append(r_arousal)
+            if r_sheen and r_sheen != "natural skin":
+                tags.append(r_sheen)
+            if r_gen and r_gen != "covered":
+                tags.append(r_gen)
+            if r_viewer:
+                tags.append(r_viewer)
+            if r_tease:
+                tags.append(r_tease)
+            if r_intensity and r_intensity in INTENSITY_PONY:
+                tags.extend(INTENSITY_PONY[r_intensity])
+            if extra_clothing_tags.strip():
+                tags.append(extra_clothing_tags.strip())
+            if custom_tags.strip():
+                tags.append(custom_tags.strip())
+            # clean
+            out = []
+            seen = set()
+            for t in tags:
+                t = str(t).strip().strip(",")
+                if not t or t.lower() in seen:
+                    continue
+                seen.add(t.lower())
+                out.append(t)
+            return (", ".join(out),)
+
+        # --- FLUX NATURAL LANGUAGE MODE ---
+        noun = "woman" if r_gender in ("female", "futa") else "man" if r_gender == "male" else "person"
+        if r_gender == "futa":
+            noun = "futanari woman"
+        pronoun = "she" if r_gender != "male" else "he"
+        poss = "her" if r_gender != "male" else "his"
+
+        age_str = f"{r_age}-year-old" if r_age not in ("MILF", "mature") else r_age
+        eth = f"{r_eth} " if r_eth and r_eth.lower() != "caucasian" else ""
+        subject = f"a {age_str} {eth}{noun}".strip()
+
+        # Attributes collected for one flowing sentence
+        attrs = []  # descriptors attached to subject
+        clauses = []  # additional clauses
+
+        if r_body:
+            b = r_body if ("body" in r_body.lower() or "figure" in r_body.lower()) else r_body + " body"
+            # store without article; article added at join
+            attrs.append(b)
+
+        if r_skin:
+            attrs.append(r_skin)
+
+        # Hair: length → color → style  (e.g. long black wavy hair)
+        length_words = {"short", "long", "medium", "very", "shoulder", "waist", "bob"}
+        h_len = r_hlen.replace(" hair", "").strip() if r_hlen else ""
+        h_col = r_h_color.replace(" hair", "").strip() if r_h_color else ""
+        h_sty = r_h_style.strip() if r_h_style else ""
+        if h_sty:
+            # pull length tokens out of style into length if length empty
+            parts = h_sty.replace(" hair", "").split()
+            len_from_style = [p for p in parts if p.lower() in length_words or p.lower() in ("length",)]
+            rest = [p for p in parts if p.lower() not in length_words]
+            if not h_len and len_from_style:
+                h_len = " ".join(len_from_style)
+            h_sty = " ".join(rest).strip()
+        hair_bits = []
+        if h_len:
+            hair_bits.append(h_len)
+        if h_col:
+            hair_bits.append(h_col)
+        if h_sty:
+            hair_bits.append(h_sty)
+        if hair_bits:
+            hair_str = " ".join(hair_bits)
+            if "hair" not in hair_str.lower():
+                hair_str += " hair"
+            while "hair hair" in hair_str:
+                hair_str = hair_str.replace("hair hair", "hair")
+            attrs.append(hair_str)
+
+        if r_eyes:
+            eyes = r_eyes if "eye" in r_eyes.lower() else f"{r_eyes} eyes"
+            attrs.append(eyes)
+
+        if r_face:
+            attrs.append(r_face)
+
+        if r_expr:
+            el = r_expr.lower()
+            if el in ("ahegao", "orgasm face"):
+                clauses.append(f"with an {r_expr}" if el[0] in "aeiou" else f"with a {r_expr}")
+            elif "expression" in el or "smile" in el or "look" in el:
+                clauses.append(f"with a {r_expr}" if not el.startswith(("a ", "an ")) else f"with {r_expr}")
+            else:
+                clauses.append(f"with a {r_expr} expression" if "expression" not in el else f"with {r_expr}")
+
+        # Breasts (female) — Flux prefers full natural phrases for extremes
+        if r_gender in ("female", "futa"):
+            if r_bsize:
+                bl = r_bsize.lower()
+                # Comparative / full-sentence sizes: keep as-is (already contain "breasts")
+                is_relative = any(k in bl for k in (
+                    "larger than", "twice as", "so large they", "impossibly", "extreme hyper",
+                ))
+                if is_relative:
+                    clauses.append(f"with {r_bsize}")
+                    if r_bshape and "breast" in r_bshape.lower():
+                        shape_core = r_bshape.replace(" breasts", "").replace(" breast", "").strip()
+                        if shape_core and shape_core not in ("natural",):
+                            clauses.append(f"{shape_core} in shape")
+                elif r_bshape:
+                    size_core = r_bsize.replace(" breasts", "").replace(" breast", "").strip()
+                    shape = r_bshape
+                    if "breast" not in shape.lower():
+                        shape = shape + " breasts"
+                    clauses.append(f"with {size_core} {shape}")
+                else:
+                    clauses.append(f"with {r_bsize}")
+            elif r_bshape:
+                clauses.append(f"with {r_bshape}")
+            if r_nip:
+                clauses.append(f"with {r_nip}")
+
+        if r_leg:
+            clauses.append(f"with {r_leg}")
+        if r_butt:
+            clauses.append(f"with {r_butt}")
+        if r_pubic:
+            clauses.append(f"with {r_pubic}")
+
+        # Clothing + accessories
+        wear_items = []
+        def _article(word):
+            w = word.strip()
+            if not w:
+                return w
+            if w.lower().startswith(("a ", "an ", "the ")):
+                return w
+            tokens = [t.lower() for t in w.replace("-", " ").split()]
+            first = tokens[0] if tokens else ""
+            no_article = {
+                "barefoot", "stockings", "thighhighs", "fishnets", "glasses", "earrings",
+                "gloves", "heels", "boots", "sandals", "sneakers", "pumps", "platforms",
+                "thighhigh", "pantyhose", "tights", "shorts", "pants", "jeans", "leggings",
+                "shoes", "socks", "chaps", "cuffs", "bracelets", "bangles",
+            }
+            if first in no_article or any(t in no_article or t.endswith(("heels", "boots", "shoes", "socks")) for t in tokens):
+                return w
+            if first.endswith("s") and not first.endswith(("ss", "us", "is", "ous")):
+                return w
+            return ("an " if first[0] in "aeiou" else "a ") + w
+
+        if r_clothing:
+            # strip leading article if present
+            c = r_clothing
+            if c.lower().startswith("a "):
+                c = c[2:].lstrip()
+            elif c.lower().startswith("an "):
+                c = c[3:].lstrip()
+            wear_items.append(_article(c))
+        if r_head:
+            wear_items.append(_article(r_head))
+        if r_shoes:
+            wear_items.append(_article(r_shoes))
+        if r_acc:
+            wear_items.append(_article(r_acc))
+        if wear_items:
+            if len(wear_items) == 1:
+                wear_str = wear_items[0]
+            elif len(wear_items) == 2:
+                wear_str = f"{wear_items[0]} and {wear_items[1]}"
+            else:
+                wear_str = ", ".join(wear_items[:-1]) + f", and {wear_items[-1]}"
+            if r_fit:
+                fit_phrase = r_fit if any(r_fit.lower().startswith(p) for p in ("too ", "perfect", "form", "stretched", "barely")) else f"{r_fit}-fitting"
+                # e.g. "wearing a red dress that is too tight"
+                clauses.append(f"wearing {wear_str} ({fit_phrase})")
+            else:
+                clauses.append(f"wearing {wear_str}")
+
+        if r_pose:
+            pl = r_pose.lower()
+            if pl.startswith(("standing", "sitting", "lying", "kneeling", "leaning", "walking", "running", "posing", "looking", "facing", "from", "on ", "in ")):
+                clauses.append(r_pose)
+            else:
+                clauses.append(r_pose)
+
+        if r_solo:
+            sl = r_solo.lower()
+            if any(sl.startswith(p) for p in ("masturbat", "finger", "touch", "rub", "play", "using", "riding", "spreading", "posing", "showing", "flashing")):
+                clauses.append(f"{pronoun} is {r_solo}")
+            else:
+                clauses.append(r_solo)
+
+        if r_cum:
+            cl = r_cum.lower()
+            if cl.startswith("cum on "):
+                rest = r_cum[7:].strip()
+                if not rest.startswith(("her ", "his ")):
+                    rest = f"{poss} {rest}"
+                clauses.append(f"with cum on {rest}")
+            elif cl.startswith("cum in "):
+                clauses.append(f"with cum in {r_cum[7:].strip()}")
+            else:
+                clauses.append(f"with {r_cum}")
+
+        if r_cstate:
+            if r_cstate == "nude":
+                clauses.append("completely nude")
+            elif r_cstate == "topless":
+                clauses.append("topless")
+            elif r_cstate == "bottomless":
+                clauses.append("bottomless")
+            elif r_cstate in ("soaked clothes", "see-through wet clothes"):
+                clauses.append(f"wearing {r_cstate}")
+            else:
+                clauses.append(r_cstate)
+
+        if r_sheen and r_sheen != "natural skin":
+            clauses.append(f"with {r_sheen}")
+
+        if r_arousal:
+            clauses.append(r_arousal)
+
+        if r_focus and r_focus in LEWD_FOCUS_FLUX:
+            clauses.append(LEWD_FOCUS_FLUX[r_focus])
+        elif r_focus:
+            clauses.append(r_focus)
+
+        if r_gen and r_gen not in ("covered",):
+            if r_gen == "cameltoe":
+                clauses.append("with a visible cameltoe")
+            elif r_gen == "outline visible":
+                clauses.append("with the outline visible through fabric")
+            elif r_gen == "exposed":
+                clauses.append("genitals exposed")
+            elif r_gen == "spread":
+                clauses.append("legs spread, exposed")
+            else:
+                clauses.append(r_gen)
+
+        if r_viewer:
+            clauses.append(r_viewer)
+
+        if r_tease:
+            clauses.append(r_tease)
+
+        if r_intensity and r_intensity in INTENSITY_FLUX:
+            for phrase in INTENSITY_FLUX[r_intensity]:
+                clauses.append(phrase)
+
+        if extra_clothing_tags.strip():
+            clauses.append(extra_clothing_tags.strip())
+        if custom_tags.strip():
+            clauses.append(custom_tags.strip())
+        # Build one flowing paragraph
+        # "a 25-year-old Japanese woman with curvy body, long black hair, brown eyes, wearing a red silk bikini, sitting on a bed"
+        text = subject
+        if attrs:
+            # "with a curvy body, long black wavy hair, brown eyes"
+            pretty = []
+            for a in attrs:
+                al = a.lower()
+                if al.endswith(" body") or al.endswith(" figure") or al.endswith(" skin"):
+                    pretty.append(("an " if a[0].lower() in "aeiou" else "a ") + a)
+                else:
+                    pretty.append(a)
+            text += " with " + ", ".join(pretty)
+        for c in clauses:
+            c = c.strip()
+            if not c:
+                continue
+            # attach with comma
+            text += ", " + c
+
+        # cleanup
+        text = text.replace("  ", " ").replace(" ,", ",").strip()
+        # Capitalize first letter only
+        if text:
+            text = text[0].upper() + text[1:]
+        if text and not text.endswith("."):
+            text += "."
+        return (text,)
+
+
+
+
+class CR_Pony_Subject_Female:
+    def __init__(self):
+        pass
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "age": (AGES, {"default": "25"}),
+                "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
+                "body_type": (TEST_BODY_TYPES, {"default": "None"}),
+                "skin_texture": (TEST_SKIN, {"default": "None"}),
+                "hair_color": (TEST_HAIR_COLORS, {"default": "None"}),
+                "hair_style": (TEST_HAIR_STYLES, {"default": "None"}),
+                "eye_color": (TEST_EYE_COLORS, {"default": "None"}),
+                "clothing": (TEST_CLOTHING, {"default": "None"}),
+                "clothing_color": (TEST_COLORS, {"default": "None"}),
+                "material": (MATERIALS, {"default": "None"}),
+                "headwear": (TEST_HEADWEAR, {"default": "None"}),
+                "shoes": (TEST_FOOTWEAR, {"default": "None"}),
+                "accessories": (TEST_ACCESSORIES, {"default": "None"}),
+                "pose": (TEST_POSES, {"default": "None"}),
+                "breast_size": (TEST_BREAST_SIZES, {"default": "None"}),
+                "breast_shape": (TEST_BREAST_SHAPES, {"default": "None"}),
+                "nipples": (TEST_NIPPLES, {"default": "None"}),
+            },
+            "optional": {
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                "face_shape": (FACE_SHAPES, {"default": "None"}),
+                "expression": (TEST_EXPRESSIONS, {"default": "None"}),
+                "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
+                "cum": (TEST_CUM, {"default": "None"}),
+                "solo_nsfw": (TEST_SOLO_NSFW, {"default": "None"}),
+                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
+                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
+                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
+                "arousal": (AROUSAL_STATES, {"default": "None"}),
+                "skin_sheen": (SKIN_SHEEN, {"default": "None"}),
+                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                "viewer_relation": (VIEWER_RELATION, {"default": "None"}),
+                "tease_action": (TEASE_ACTIONS, {"default": "None"}),
+            }
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("subject_prompt",)
+    FUNCTION = "generate_subject"
+    CATEGORY = "Realistic Prompt Generator"
+
+    def generate_subject(self, seed, age, ethnicity, body_type, skin_texture,
+                        hair_color, hair_style, eye_color, clothing, clothing_color,
+                        material, headwear, shoes, accessories,
+                        pose, breast_size, breast_shape, nipples,
+                        custom_tags="",
+                        leg_feature="None", butt_feature="None", pubic_hair="None",
+                        face_shape="None", expression="None", expression_mode="any",
+                        hair_length="None", cum="None", solo_nsfw="None",
+                        extra_clothing_tags="", prompt_style="flux",
+                        intensity="None", clothing_state="None", clothing_fit="None", lewd_focus="None",
+                        arousal="None", skin_sheen="None", genital_visibility="None",
+                        viewer_relation="None", tease_action="None"):
+        clothing_for_gen, color_for_gen = _apply_color_material(
+            clothing, clothing_color, material, seed, clothing_pool=TEST_CLOTHING
+        )
+        gen = CR_Pony_Subject()
+        return gen.generate_subject(
+            seed=seed, gender="female", age=age, ethnicity=ethnicity,
+            body_type=body_type, skin_texture=skin_texture,
+            hair_color=hair_color, hair_style=hair_style, eye_color=eye_color,
+            clothing=clothing_for_gen, clothing_color=color_for_gen,
+            headwear=headwear, shoes=shoes, accessories=accessories,
+            pose=pose, breast_size=breast_size, breast_shape=breast_shape, nipples=nipples,
+            custom_tags=custom_tags,
+            leg_feature=leg_feature, butt_feature=butt_feature, pubic_hair=pubic_hair,
+            face_shape=face_shape, expression=expression, expression_mode=expression_mode,
+            hair_length=hair_length, cum=cum, solo_nsfw=solo_nsfw,
+            extra_clothing_tags=extra_clothing_tags,
+            prompt_style=prompt_style,
+            intensity=intensity, clothing_state=clothing_state, clothing_fit=clothing_fit, lewd_focus=lewd_focus,
+            arousal=arousal, skin_sheen=skin_sheen, genital_visibility=genital_visibility,
+            viewer_relation=viewer_relation, tease_action=tease_action
+        )
+
+
+class CR_Pony_Subject_Male:
+    def __init__(self):
+        pass
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "age": (AGES, {"default": "25"}),
+                "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
+                "body_type": (["Random", "None"] + [x for x in MALE_BODY_TYPES if x not in ("Random", "None")], {"default": "None"}),
+                "skin_texture": (SKIN_TYPES, {"default": "None"}),
+                "hair_color": (HAIR_COLORS, {"default": "None"}),
+                "hair_style": (MALE_HAIRSTYLES, {"default": "None"}),
+                "eye_color": (EYE_COLORS, {"default": "None"}),
+                "clothing": (CLOTHING, {"default": "None"}),
+                "clothing_color": (COLORS, {"default": "None"}),
+                "material": (MATERIALS, {"default": "None"}),
+                "headwear": (HEADWEAR, {"default": "None"}),
+                "shoes": (FOOTWEAR, {"default": "None"}),
+                "accessories": (ACCESSORIES, {"default": "None"}),
+                "pose": (ALL_POSES, {"default": "None"}),
+            },
+            "optional": {
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                "face_shape": (FACE_SHAPES, {"default": "None"}),
+                "expression": (EXPRESSIONS, {"default": "None"}),
+                "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
+                "cum": (CUM_OPTIONS, {"default": "None"}),
+                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
+                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
+                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
+                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
+                "arousal": (AROUSAL_STATES, {"default": "None"}),
+                "skin_sheen": (SKIN_SHEEN, {"default": "None"}),
+                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                "viewer_relation": (VIEWER_RELATION, {"default": "None"}),
+                "tease_action": (TEASE_ACTIONS, {"default": "None"}),
+            }
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("subject_prompt",)
+    FUNCTION = "generate_subject"
+    CATEGORY = "Realistic Prompt Generator"
+
+    def generate_subject(self, seed, age, ethnicity, body_type, skin_texture,
+                        hair_color, hair_style, eye_color, clothing, clothing_color,
+                        material, headwear, shoes, accessories, pose,
+                        custom_tags="",
+                        leg_feature="None", butt_feature="None", pubic_hair="None",
+                        face_shape="None", expression="None", expression_mode="any",
+                        hair_length="None", cum="None", solo_nsfw="None",
+                        extra_clothing_tags="", prompt_style="flux",
+                        intensity="None", clothing_state="None", clothing_fit="None", lewd_focus="None",
+                        arousal="None", skin_sheen="None", genital_visibility="None",
+                        viewer_relation="None", tease_action="None"):
+        clothing_for_gen, color_for_gen = _apply_color_material(
+            clothing, clothing_color, material, seed, clothing_pool=CLOTHING
+        )
+        gen = CR_Pony_Subject()
+        return gen.generate_subject(
+            seed=seed, gender="male", age=age, ethnicity=ethnicity,
+            body_type=body_type, skin_texture=skin_texture,
+            hair_color=hair_color, hair_style=hair_style, eye_color=eye_color,
+            clothing=clothing_for_gen, clothing_color=color_for_gen,
+            headwear=headwear, shoes=shoes, accessories=accessories,
+            pose=pose, breast_size="None", breast_shape="None", nipples="None",
+            custom_tags=custom_tags,
+            leg_feature=leg_feature, butt_feature=butt_feature, pubic_hair=pubic_hair,
+            face_shape=face_shape, expression=expression, expression_mode=expression_mode,
+            hair_length=hair_length, cum=cum, solo_nsfw=solo_nsfw,
+            extra_clothing_tags=extra_clothing_tags,
+            prompt_style=prompt_style,
+            intensity=intensity, clothing_state=clothing_state, clothing_fit=clothing_fit, lewd_focus=lewd_focus,
+            arousal=arousal, skin_sheen=skin_sheen, genital_visibility=genital_visibility,
+            viewer_relation=viewer_relation, tease_action=tease_action
+        )
+
+
+
+
+
+# --- FLUX-DETAILED SEX / TOY SCENARIOS ---
+# Every entry is a full spatial still-frame: orientation, contact, limb ownership.
+# Dropdown value is injected into the prompt as-is.
+
+
+SCENARIOS_SOLO = [
+    "Random", "None",
+    # self-touch (no toys)
+    "a woman lying supine on a bed with her entire back and shoulders flat against the mattress, knees bent upward and fallen open to each side, left hand between her thighs with two fingers pressed against her vulva, right arm relaxed on the sheet beside her hip, head resting on a pillow with her chin slightly tilted up",
+    "a woman seated on the edge of a bed with both bare feet on the floor, knees open about shoulder width, torso leaned back on her right palm, left hand reaching down between her thighs with fingers rubbing her clitoris in small circles, shoulders dropped, eyes looking down at her hand",
+    "a woman on a bed on her hands and knees, wrists under her shoulders, knees under her hips, spine arched so her lower back dips and her hips sit higher than her head, right hand reaching back between her thighs from behind to touch herself, face turned over her left shoulder toward the camera",
+    "a woman standing in a shower stall under a stream of water, left forearm braced horizontally on the wet tile wall at head height, right hand between her legs, feet planted shoulder-width on the shower floor, water running over her shoulders, collarbones, and down her back",
+    "a woman lying prone on a bed with a pillow under her hips so her pelvis is elevated, chest and one cheek against the mattress, both arms bent near her head, one hand slipped underneath her body between the pillow and her pelvis to touch herself",
+    "a woman sitting deep in an armchair with her knees open over the arm supports, right hand between her thighs rubbing her clitoris, left hand gripping the armrest, shoulder blades pressed into the chair back, thighs tense",
+    # glass / mirror / furniture (no toys)
+    "a woman inside a shower stall pressed tightly chest-first against the wet glass door, both breasts flattened and spread against the transparent glass, palms at shoulder height on the glass, cheek turned sideways, water running down her back, her body clearly visible through the glass from the outside",
+    "a woman standing in a shower pressed side-on to the glass, her right breast and right hip compressed against the wet transparent surface, right forearm on the glass, left hand on the faucet wall, water streaming over her",
+    "a woman bent forward in a shower with both breasts and both forearms smashed against the wet glass, hips pushed backward away from the glass, feet planted, water cascading over her lower back and thighs",
+    "a woman standing sideways to a full-length mirror, left hand flat on the glass, right hand between her thighs, head turned to watch her own reflection, weight on her left leg",
+    "a woman pressed chest-first against a full-length bedroom mirror, breasts flattened on the cold glass, both hands high on the mirror surface, one cheek against the glass, bare feet together on the floor",
+    "a woman bent forward over a bathroom sink, both hands gripping the left and right edges of the basin, elbows soft, back arched, looking up into the mirror above the sink, weight on the balls of her feet, hips a hand-span back from the cabinet",
+    "a woman sitting on a kitchen counter top with both knees open about shoulder width, heels gently bumping the cupboard doors below, both hands planted behind her on the counter surface so her chest lifts, feet dangling above the floor, spine long, looking toward the room",
+    "a woman straddling the padded armrest of a sofa, left foot on the floor, right knee on the seat cushion, both hands on the sofa back for balance, torso angled slightly forward",
+    "a woman seated on the closed lid of a washing machine mid-cycle, inner thighs pressed to the vibrating metal lid, both hands on her knees, torso upright, feet hanging above the floor, shoulders relaxed as the machine shakes under her",
+    "a woman lying supine at the edge of a bed with her hips at the mattress edge, knees bent and drawn toward her shoulders, both hands holding the backs of her thighs to keep herself open toward the camera, shoulders still on the mattress",
+    "a woman kneeling then folding forward so her chest and one cheek rest on the mattress, hips high, both hands reaching back to spread her buttocks, eyes toward the camera over her shoulder",
+    "a woman lying on a dark towel on the floor, skin glossy with oil, left arm above her head, right hand between her thighs, light reflecting off her breasts, stomach, and thighs",
+    "a woman standing on a bath mat just out of the shower, skin still beaded with water, a towel hooked loosely over her shoulders and open at the front, hair wet against her neck",
+    "a woman at a desk in an office chair rolled half a meter back, skirt bunched at her hips, right hand under the skirt between her thighs, left hand resting on the desk near a keyboard",
+    "a woman in a car driver's seat with the seat slightly reclined, jeans unbuttoned and opened, right hand inside her underwear, left hand on her thigh, doors closed, daylight through the windows",
+    # caught / spying
+    "a woman on a bed mid-self-touch, knees open, right hand between her legs, while a second person stands frozen in the half-open doorway with one hand still on the doorknob, both figures fully visible in the same frame with clear depth between bed and door",
+    "a narrow point-of-view as if through a keyhole or door crack: a woman on a bed centered in the bright opening, body language unaware of being watched, the dark curved edges of the door or keyhole framing her in the foreground, depth clear between the opening and the bed",
+    "a woman standing before a full-length mirror holding a phone out in one hand for a nude selfie, body angled to the glass, while the reflection of a second person has just appeared in the mirror over her shoulder, both figures readable in the glass",
+    "a woman on a bed on her hands and knees or kneeling, looking back over her shoulder toward the camera, panties pulled tightly between her pussy lips and wedged into her crotch, the fabric disappearing between her labia, hips angled toward the viewer",
+]
+
+SCENARIOS_SOLO_TOYS = [
+    "Random", "None",
+    # dildo - vaginal (part-aware)
+    "a woman lying supine on a bed, knees drawn up toward her chest, holding a dildo by its base with her right hand while the tip and shaft are inserted into her vagina, roughly two-thirds of the shaft inside her body and the flared base visible between her thighs, left hand gripping the sheet",
+    "a woman kneeling upright on a mattress above a dildo fixed by its suction-cup base to the bed, lowering her hips so the tip enters her vagina first and the shaft slides in vertically, knees on either side of the toy, both hands resting on her own thighs, torso upright",
+    "a woman sitting on the edge of a bed, feet on the floor, guiding a dildo by the base with one hand as she inserts the tip into her vagina, leaning back on the other hand, knees open",
+    "a woman on her back with a dildo fully seated in her vagina, only the base remaining outside between her thighs, one hand holding the base so it cannot slip, knees open, head on a pillow",
+    # dildo - anal (part-aware)
+    "a woman on her hands and knees on a bed, knees spread, hips pushed back and up, inserting a dildo into her anus tip-first while holding the base with her right hand, most of the shaft inside her body and only the base visible between her buttocks, left forearm braced on the mattress",
+    "a woman sitting on the edge of a bed and lowering her weight onto a dildo that stands on its base on the mattress, the tip entering her anus first, the shaft rising into her body, the base flat on the sheet between her feet, both hands planted on the mattress behind her",
+    "a woman lying on her left side, left leg straight, right knee pulled toward her chest, holding a slim dildo by the base and inserting the tip into her anus from behind along the line of her body, right hand at the base near her buttocks",
+    # vibrator
+    "a woman sitting deep in an armchair with her knees open, pressing the head of a vibrator against her clitoris while holding the handle in her right hand, left hand gripping the armrest, back arched, thighs tense",
+    "a woman lying supine on a bed with a vibrator, the vibrating head pressed to her clitoris and the handle held in her right hand resting on her lower stomach, knees open, mouth slightly open",
+    "a woman on her back holding a wand vibrator by the handle, pressing the large vibrating head firmly against her clitoris, knees drawn up, toes curled",
+    "a woman standing with one foot on a chair, skirt or dress pulled up, pressing the head of a vibrator against her vulva while the handle stays in her hand, other hand holding the fabric out of the way",
+    # vibrator + plug combo language still ok in toys list
+    "a woman on her back holding a wand vibrator by the handle with the head on her clitoris while a butt plug is seated in her anus with only the flared base visible between her buttocks, knees open",
+    # butt plug
+    "a woman lying supine with both knees pulled toward her shoulders and held by her hands, a butt plug seated fully in her anus so the tapered tip and bulb are inside and only the wide flared base is visible centered between her buttocks, pelvis tilted slightly up",
+    "a woman on her knees on a rug, torso upright, a butt plug seated in her anus with the flared base sitting flush between her cheeks, looking back over her right shoulder toward the camera, hands resting on her heels",
+    "a woman on her hands and knees, reaching back with one hand to press the flared base of a butt plug so the tip and bulb stay seated in her anus, hips high, face toward the mattress",
+    # dragon dildo
+    "a woman lying supine on a bed, knees open, holding a dragon dildo by its wide flared base and inserting the tapered tip into her vagina, the ridged shaft partially inside her body, the oversized base remaining outside between her thighs",
+    "a woman on her hands and knees, hips raised, guiding a dragon dildo by the flared base as the tapered tip and ridged shaft enter her anus, the wide base staying outside against her buttocks, one forearm braced on the bed",
+    "a woman kneeling and lowering herself onto a dragon dildo fixed by its base to the mattress, the tapered tip entering her vagina first, the knot or ridges stretching her as she sinks down, hands on her thighs for balance",
+    # machines (still toy-adjacent)
+    "a woman reclining on a padded bench, knees open and held by padded rests, a motorized thrusting machine between her legs with a dildo attachment inserted tip-first into her vagina, the machine arm aligned with her pelvis, both hands gripping the sides of the bench",
+    "a woman on her hands and knees while a thrusting sex machine behind her drives a dildo tip-first into her anus, hips held toward the machine, head lowered, forearms on the bed",
+    "a woman sitting upright on a sybian-style ride-on vibrator, one knee on each side of the machine housing, the vibrating pad pressed up against her vulva, torso vertical, both hands on her thighs",
+]
+
+SCENARIOS_STRAIGHT = [
+    "Random", "None",
+    # rear vaginal
+    "a man and a woman on a bed. The woman is on her hands and knees facing left, wrists under her shoulders, knees under her hips. The man kneels upright directly behind her, both hands on her hips, his erect penis inserted into her vagina with his pelvis pressed flush against her buttocks and most of the shaft inside her body. All four legs are separately visible on the mattress",
+    "a woman bent forward over a table, palms flat on the tabletop, feet on the floor. A man stands behind her with his pants open, both hands on her hips, his penis inserted into her vagina from behind along a slightly upward angle, his thighs against the backs of her thighs",
+    "a man standing behind a woman, both upright. His chest is against her back, his arms around her waist, his penis inserted into her vagina from behind. Their feet are staggered for balance, her head turned slightly to the side",
+    # missionary / front
+    "a woman lying supine on a bed with her knees drawn up and open. A man kneels between her legs, hips angled downward, his penis inserted into her vagina, his pelvis against hers, his hands on the mattress beside her shoulders. Her back stays flat on the sheet; both pairs of legs are distinct",
+    "a woman on her back at the very edge of a bed, hips near the edge, legs over a man's shoulders. He stands or kneels on the floor and penetrates her vagina with a downward angle, hands holding her thighs, her shoulders still on the mattress",
+    "a woman on her back with her ankles on a man's shoulders. He kneels and thrusts into her vagina, leaning forward over her torso, faces close, her pelvis tilted up to meet him",
+    # cowgirl / reverse
+    "a man lying supine on a bed. A woman straddles him upright, knees on the mattress on either side of his hips, his penis inserted into her vagina, her weight settled down on his pelvis, both of her hands on his chest, his hands on her hips",
+    "a man lying supine. A woman straddles him facing his feet (reverse), his penis in her vagina, her hands on his thighs, his hands on her hips, her head turned back toward his face and the camera",
+    "a man sitting on the edge of a bed with feet on the floor. A woman straddles his lap face to face, his penis inside her vagina, her feet off the floor, arms around his neck, his hands under her thighs supporting her weight",
+    # anal
+    "a woman on her hands and knees on a bed. A man kneels behind her with his erect penis inserted into her anus, pelvis pressed against her buttocks, both hands on her hips, most of the shaft inside her body. Contact at the insertion point is clear; all four legs are visible and separate",
+    "a woman lying supine with both knees pulled toward her chest. A man kneels between her legs angled downward, his penis inserted into her anus, his hips against her raised buttocks, her upper back flat on the mattress",
+    "a woman lying fully prone face down on a bed. A man lies along her back supporting his weight on his elbows and knees, his penis inserted into her anus, their legs roughly parallel, her arms near her head",
+    "a woman kneeling with her chest and one cheek on the mattress, hips high. A man behind her inserts his penis into her anus, one hand on her lower back, the other on her hip",
+    # oral
+    "a woman kneeling on the floor in front of a man who is standing. Her mouth is around his erect penis, her right hand at the base of his shaft, his left hand lightly on the back of her head. Both of her knees are on the floor; his feet are planted shoulder-width",
+    "a man lying supine on a bed. A woman kneels between his open legs, mouth on his penis, hair falling forward, his hands on the sheets beside his hips. Her knees and his legs are all visible",
+    "a woman on her back at the edge of a bed, hips near the edge, knees open. A man kneels on the floor between her legs with his mouth against her vulva, her hands resting in his hair",
+    "a woman lying supine with her head hanging off the edge of the bed, throat open, hair toward the floor. A man stands at that edge and guides his penis into her mouth from above, one hand on the bed frame",
+    "a man lying supine. A woman kneels over his head with her knees on either side of his ears, her vulva against his mouth, leaning forward with her hands on the headboard, his hands on her thighs",
+    # partial clothes / risk framing
+    "a woman with a skirt pushed up to her waist and underwear pulled aside. A man, still mostly dressed with pants open, penetrates her vagina on a bed, both upper bodies still clothed",
+    "a woman in a car passenger seat reclined halfway. A man leans across from the driver's side with his hand between her open thighs, doors closed, night or street light through the windows",
+]
+
+SCENARIOS_LESBIAN = [
+    "Random", "None",
+    "two women on a bed. One lies fully supine with her back flat on the mattress. The second lies face-down directly on top of her, chest against chest, hips stacked, legs beside the bottom woman's legs. Arms are placed naturally; both spines and all four legs are distinguishable, with realistic weight compression on the bottom woman's torso",
+    "two women on a bed. One lies supine. The second lies on her side and partly on top, head resting on the first woman's chest, one arm across her waist, outside leg bent over the first woman's thighs. Bodies overlap only partially; limbs remain countable",
+    "two women on a bed. One lies supine with knees bent and open. The second lies on her stomach between those legs with her mouth against the first woman's vulva, hands holding the outer thighs. Shoulders of the second woman sit between the first woman's knees; all limbs are visible",
+    "two women on a bed in a scissoring position, both on their sides facing opposite directions, hips pressed together, legs interleaved so each woman's top leg crosses the other's waist. Pelvises are in firm contact; four legs remain readable",
+    "two women kneeling upright face to face on a mattress, kissing. One woman's right hand is between the other woman's thighs with fingers against her vulva; their free arms wrap around each other's backs. Knees of both women are on the bed",
+    "one woman sitting on the edge of a bed with feet on the floor and knees open. The second woman kneels on the floor between those knees with her mouth on the seated woman's vulva, hands on the seated woman's thighs",
+    "two women on a bed in a sixty-nine on their sides, each with her mouth against the other's vulva, heads at opposite ends, legs along each other's bodies. Four arms and four legs stay distinct",
+    "two women standing face to face, each with one thigh pressed between the other's legs, hips grinding, arms around backs, upright mutual tribbing with both pairs of feet on the floor",
+    "two women standing against a wall: one with her back flat to the wall and one knee lifted outward, the other woman pressing her thigh firmly up into that open space between the first woman's legs, mouths together in a kiss, free hands on hip and wall for balance, both pairs of feet on the floor",
+    "one woman sitting in a chair with knees open. The second sits down onto her face, thighs on either side of the seated woman's head, receiving oral sex, hands on the chair back for balance",
+    "two women in a bathtub with water around their hips, one seated between the other's open legs, fingers inside her, faces close, wet shoulders and arms visible above the waterline",
+]
+
+SCENARIOS_LESBIAN_TOYS = [
+    "Random", "None",
+    # strap-on
+    "one woman on her hands and knees. The second woman, wearing a strap-on harness, kneels behind her and inserts the dildo into the first woman's vagina, hands on her hips, harness straps visible on the rear woman's pelvis, both pairs of knees on the mattress",
+    "one woman lying supine. The second woman, wearing a strap-on, kneels between her legs and inserts the dildo into her vagina, leaning forward with hands on the mattress beside the bottom woman's shoulders, harness clear on her hips",
+    "one woman lying fully prone face down on a bed with arms near her head. The second woman, wearing a strap-on harness, lies along her back and inserts the dildo into her, supporting her own weight on her elbows and knees so the bottom woman is not fully crushed, harness straps visible on the top woman's hips",
+    "one woman sitting on the edge of a bed with knees open. The second woman, wearing a strap-on harness, stands between her legs and inserts the dildo into her vagina, hands under the seated woman's thighs, harness straps on the standing woman's hips",
+    # double-ended dildo
+    "two women kneeling face to face on a bed sharing one double-ended dildo that links their hips, each with part of the shaft inside her body, hands on each other's waists, both pairs of knees on the mattress, torsos upright and a short gap of toy visible between them",
+    "two women on their backs on a bed, heads at opposite ends, sharing a double-ended dildo between their hips, knees bent and open, each holding the toy near her body so both insertions stay visible",
+    # vibrator / wand shared
+    "one woman lying supine with knees open. The second woman kneels beside her and presses a wand vibrator against the first woman's clitoris, holding the handle, free hand on the first woman's thigh",
+    "two women sitting close on a bed, one holding a vibrator against the other's vulva while they kiss, both pairs of legs visible, the vibrator handle clear in the holding hand",
+    # dildo use between partners
+    "one woman lying supine with knees drawn up. The second woman kneels between her legs and guides a dildo into the first woman's vagina by the base, most of the shaft inside, flared base visible between the thighs, free hand on the first woman's knee",
+    "one woman on her hands and knees. The second woman behind her inserts a dildo into the first woman's vagina, holding the base, one hand on the first woman's hip, both pairs of knees on the mattress",
+    # butt plug
+    "one woman on all fours presenting while the second woman presses a butt plug into her anus tip-first until only the flared base remains visible between her buttocks, one hand on the base and the other on her hip",
+]
+
+SCENARIOS_GAY = [
+    "Random", "None",
+    "two men on a bed. One is on his hands and knees, wrists under shoulders, knees under hips. The other kneels behind him with his erect penis inserted into the bottom man's anus, pelvis against his buttocks, both hands on his hips. All four legs are separately visible",
+    "two men on a bed. One lies supine with both knees pulled toward his chest. The other kneels between his legs, penis inserted into his anus, hips angled down against the raised buttocks, hands on the backs of the bottom man's thighs",
+    "two men on their sides in a spooning line, the man behind pressed chest-to-back against the front man, penis inserted into the front man's anus, arm around his waist, the front man's top knee slightly raised toward his chest",
+    "one man lying supine. The second straddles him facing away and lowers himself so the bottom man's penis enters his anus, feet or knees on the mattress for balance, hands on the bottom man's thighs, both pairs of legs visible",
+    "one man standing. The other kneels on the floor in front of him with his mouth around the standing man's erect penis, one hand at the base of the shaft, both knees on the floor, the standing man's feet planted",
+    "two men on a bed in a sixty-nine lying on their sides, each with the other's penis in his mouth, heads at opposite ends of the pair, legs extended along each other's torsos, four arms visible and not fused, clear mutual oral contact",
+    "one man bent forward with both palms on a table or counter. The second man stands behind him, penis inserted into his anus, hands gripping his hips, both pairs of feet on the floor",
+    "two men in a shower under running water: one standing with his back to the tile, the other kneeling and performing oral sex on him, water over both bodies, tile and glass visible",
+    "two men in a prone arrangement: bottom man fully face down on the bed, top man lying along his back with penis in the bottom man's anus, top man's weight on his elbows and knees",
+    "one man sitting in a chair with feet on the floor. The other sits down onto his lap facing him, anal penetration, feet of the top man on the floor for balance, arms around the bottom man's shoulders",
+    "two men standing at a wall: one pressed chest-first to the wall with both palms on the surface, the other standing close behind him with his penis inserted into the first man's anus, one hand on the wall beside the first man's shoulder, feet in a wide staggered stance",
+    "two men, intercrural: one standing behind the other, penis sliding between the closed thighs of the front man without anal insertion, hands on the front man's hips, both facing the same direction",
+]
+
+SCENARIOS_THREESOME = [
+    "Random", "None",
+    "three people on a bed. One woman lies fully supine. One man kneels between her legs with his penis in her vagina. A second woman sits over the first woman's face with her knees on the mattress beside the first woman's ears, vulva against the first woman's mouth. Six limbs are countable; two separate contact points are clear",
+    "one woman on her hands and knees on a bed. One man kneels behind her with his penis in her vagina, hands on her hips. A second man kneels in front of her with his penis in her mouth. The woman's hands stay on the mattress; both men are on opposite sides of her body with no overlapping torsos",
+    "one man lying supine on a bed. One woman straddles his hips with his penis in her vagina, knees beside his waist. A second woman straddles his face with her knees beside his head, vulva against his mouth. The two women face each other and can reach one another; all six legs are visible",
+    "one woman on her hands and knees. One man behind her penetrates her vagina; another man in front of her receives oral sex from her — a spit-roast with the woman's hands on the mattress, both men kneeling on opposite ends, six legs readable",
+    "two men and one woman standing in a sandwich: the woman in the middle, one man chest-to-chest in front of her, the other man against her back, the rear man's penis in her vagina, hands on hips and shoulders, three distinct pairs of feet on the floor",
+    "two women and one man on a couch: the man seated, one woman straddling his lap facing him with his penis in her vagina, the second woman kneeling on the floor beside the couch involved with hands and mouth on the pair, all three bodies separated in depth",
+    "two people kneel side by side on the floor giving oral sex at the same time to a third person who sits on the edge of a bed, both kneelers' shoulders slightly apart so three heads remain distinct",
+    "one person lying supine on a bed. One partner straddles for penetrative sex at the hips while a third person kneels at the head of the bed for oral contact with the person on their back, three torsos in a clear line",
+]
+
+SCENARIOS_FOURSOME = [
+    "Random", "None",
+    "four people on a large bed arranged as two couples side by side. Each couple is in a clear penetrative posture with its own contact point. A strip of sheet remains visible between the two pairs so torsos do not merge; eight limbs are sorted outward",
+    "four people on a bed: one person on their back receiving oral sex from one partner while a second pair has penetrative sex beside them, four heads visible, two separate activity centers",
+    "four people kneeling and sitting in a loose square on a mattress, each person facing the next, hands resting on neighbors' shoulders or thighs, knees angled toward the center of the square, clear readable gaps between shoulders so no two torsos merge",
+    "two pairs at different levels in one room: one couple seated together on a couch in an embrace, another couple on the floor in front of the couch, both pairs fully visible without overlapping torsos",
+    "four people on a bed with partners crossed between two pairs so each person is involved with someone from the other pair, two clear contact centers on the mattress, limbs directed outward so each of the four keeps a visible torso and a distinct pair of legs",
+    "one person in the center of a bed receiving hands and oral attention from two partners while a fourth person kisses the center person from the side; four distinct heads and a readable open space in the middle of the group",
+]
+
+
+
+
+# --- MULTI-SUBJECT COMBINING HELPERS ---
+
+_NUM_WORDS = {2: "two", 3: "three", 4: "four"}
+_ORDINAL_LABELS = ["one", "the second", "the third", "the fourth"]
+_PLURALS = {
+    "woman": "women", "man": "men", "person": "people",
+    "futanari woman": "futanari women",
+}
+_FLUX_SUBJECT_RE = re.compile(
+    r"^\s*(?:an?|the)\s+(?P<pre>[^,]*?)\b(?P<noun>futanari woman|woman|man|person)\b(?P<rest>.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
+# Acts phrased as "they are <act>" when the first/second word is an -ing verb
+# ("teasing", "french kissing", "making out"); the rest become
+# "they are engaged in <act>". Full-sentence detailed acts are used as-is.
+_ACT_NOT_VERB = {"fucking machine"}
+
+
+def _act_is_verb(act):
+    low = act.lower()
+    if low in _ACT_NOT_VERB:
+        return False
+    words = low.split()
+    return any(w.endswith("ing") for w in words[:2])
+
+
+# Positions that read naturally as "in the <x> position".
+_POSITION_NAMES = {
+    "missionary", "doggy style", "cowgirl", "reverse cowgirl", "mating press",
+    "spooning", "piledriver", "amazon position", "lotus position", "prone bone",
+    "standing doggy", "full nelson", "bridge position", "side-by-side position",
+    "pov cowgirl", "pov doggy", "legs up missionary",
+}
+
+
+def _parse_flux_subject(text):
+    """Split a flux subject string into (noun, description_without_noun, description_with_noun)."""
+    t = str(text).strip().rstrip(".").strip()
+    m = _FLUX_SUBJECT_RE.match(t)
+    if m:
+        noun = m.group("noun").lower()
+        pre = m.group("pre").strip()
+        rest = m.group("rest").strip()
+        no_noun = " ".join(x for x in (pre, rest) if x)
+        with_noun = t[0].lower() + t[1:] if t else t
+        # "a 25-year-old woman with ..." -> "a 25-year-old woman with ..."
+        return noun, no_noun, with_noun
+    # Pony-style tag subject wired into a flux master
+    low = t.lower()
+    for tag, noun in (("1girl", "woman"), ("1boy", "man")):
+        if low.startswith(tag):
+            rest = t[len(tag):].lstrip(" ,")
+            return noun, rest, f"a {noun}, {rest}" if rest else f"a {noun}"
+    fallback = (t[0].lower() + t[1:]) if t else t
+    return "person", fallback, fallback
+
+
+def _group_phrase(nouns):
+    """['woman','woman','man'] -> 'two women and a man'"""
+    order, counts = [], {}
+    for n in nouns:
+        if n not in counts:
+            order.append(n)
+            counts[n] = 0
+        counts[n] += 1
+    parts = []
+    for n in order:
+        c = counts[n]
+        if c == 1:
+            parts.append(("an " if n[0] in "aeiou" else "a ") + n)
+        else:
+            parts.append(f"{_NUM_WORDS.get(c, str(c))} {_PLURALS.get(n, n + 's')}")
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _act_phrase(act):
+    if act in DETAILED_SEX_ACT_NAMES:
+        return act
+    if _act_is_verb(act):
+        return f"they are {act}"
+    return f"they are engaged in {act}"
+
+
+def _interaction_phrase(acts, pos):
+    """Build 'they are engaged in <act> in the <pos> position' (or '' if neither).
+    `acts` may be a single act string or a list of acts (one per category dropdown)."""
+    if isinstance(acts, str):
+        acts = [acts]
+    acts = [a.strip() for a in (acts or []) if a and a.strip()]
+    pos = (pos or "").strip()
+    if not acts and not pos:
+        return ""
+    pos_phrase = ""
+    if pos:
+        pos_phrase = f"in the {pos} position" if pos.lower() in _POSITION_NAMES else pos
+    detailed_pos = pos in DETAILED_SEX_POSITION_NAMES
+    if detailed_pos and not acts:
+        return pos  # already a full description of how the subjects are arranged
+    if acts:
+        phrase = "; ".join(_act_phrase(a) for a in acts)
+        last = acts[-1]
+        if pos_phrase:
+            if detailed_pos:
+                phrase += f"; {pos_phrase}"
+            elif pos_phrase.startswith("in ") and last not in DETAILED_SEX_ACT_NAMES:
+                phrase += f" {pos_phrase}"
+            else:
+                phrase += f", {pos_phrase}"
+        return phrase
+    return f"they are {pos_phrase}" if pos_phrase.startswith("in ") else f"they are posed {pos_phrase}"
+
+
+def _combine_flux_subjects(subjects, acts, pos, use_break=False):
+    """Merge several flux subject strings into one sentence, e.g.
+    'two women, one 25-year-old ... ; the second 30-year-old ... ; they are engaged in ...'"""
+    parsed = [_parse_flux_subject(s) for s in subjects]
+    nouns = [p[0] for p in parsed]
+    mixed = len(set(nouns)) > 1
+    def _lc_lead(s):
+        s = (s or "").strip()
+        if not s:
+            return s
+        # "A 30-year-old woman..." -> "a 30-year-old woman..."
+        return s[0].lower() + s[1:] if s[0].isupper() else s
+    pieces = []
+    for i, (_, no_noun, with_noun) in enumerate(parsed):
+        label = _ORDINAL_LABELS[i] if i < len(_ORDINAL_LABELS) else f"number {i + 1}"
+        if mixed:
+            pieces.append(f"{label} is {_lc_lead(with_noun)}")
+        else:
+            pieces.append(f"{label} {_lc_lead(no_noun)}")
+    sep = " BREAK " if use_break else "; "
+    text = _group_phrase(nouns) + ", " + sep.join(pieces)
+    inter = _interaction_phrase(acts, pos)
+    if inter:
+        text += "; " + inter
+    return text
+
+
+def _pony_group_counts(subjects):
+    """Strip per-subject 1girl/1boy tags and return (count_tag, cleaned_subjects).
+    e.g. two '1girl' subjects -> ('2girls', [...])"""
+    girls = boys = 0
+    cleaned = []
+    for s in subjects:
+        tokens = [t.strip() for t in str(s).split(",")]
+        if tokens and tokens[0].lower() == "1girl":
+            girls += 1
+            tokens = tokens[1:]
+        elif tokens and tokens[0].lower() == "1boy":
+            boys += 1
+            tokens = tokens[1:]
+        cleaned.append(", ".join(t for t in tokens if t))
+    parts = []
+    if girls:
+        parts.append("1girl" if girls == 1 else f"{girls}girls")
+    if boys:
+        parts.append("1boy" if boys == 1 else f"{boys}boys")
+    return ", ".join(parts), cleaned
+
+
+
+# Scenarios that require genital/anal access → force no obstructive bottoms
+_BOTTOM_ACCESS_KEYWORDS = (
+    "finger", "fingering", "vulva", "clitoris", "clit", "pussy", "vagina", "anus", "anal",
+    "penis inserted", "inserted into", "penetration", "penetrat", "dildo", "vibrator",
+    "butt plug", "buttplug", "anal beads", "strap-on", "sybian", "sex machine", "thrusting machine",
+    "dragon dildo", "wand vibrator",
+    "oral sex", "mouth against", "mouth on her vulva", "mouth around his", "sixty-nine",
+    "scissoring", "tribbing", "intercrural", "hand between her thighs", "hand between his",
+    "rubbing her clitoris", "between her legs", "between his legs",
+)
+
+_BOTTOM_GARMENT_RE = re.compile(
+    r"\b("
+    r"jeans|pants|trousers|leggings|tights|pantyhose|stockings|thighhighs|thigh-highs|"
+    r"shorts|hot pants|booty shorts|skirt|miniskirt|micro skirt|dress|gown|"
+    r"panties|underwear|briefs|thong|g-string|knickers|boy shorts|"
+    r"yoga pants|sweatpants|joggers|culottes|capris|chaps|"
+    r"bodysuit|catsuit|leotard|unitard|onesie|overalls|romper"
+    r")\b",
+    re.IGNORECASE,
+)
+
+def _scenario_needs_bottom_access(scenarios):
+    for sc in scenarios or []:
+        low = sc.lower()
+        if any(k in low for k in _BOTTOM_ACCESS_KEYWORDS):
+            return True
+    return False
+
+
+def _strip_bottom_garments_from_text(text):
+    """Remove bottom-garment phrases from a subject description without gutting identity."""
+    if not text:
+        return text
+    t = str(text)
+
+    # Color/material adjectives that may precede a garment
+    adj = (
+        r"(?:(?:light|dark|pale|bright|deep|hot|neon|matte|shiny|sheer|transparent|"
+        r"opaque|wet|dry|tight|loose|ripped|torn|mini|micro|high[- ]waisted|"
+        r"low[- ]rise|skinny|baggy|pleated|lace|silk|satin|cotton|leather|latex|"
+        r"denim|wool|knit|black|white|red|blue|green|pink|purple|yellow|orange|"
+        r"brown|grey|gray|beige|gold|silver|nude|matching|striped|floral|plaid)\s+)*"
+    )
+    garment = (
+        r"(?:jeans|pants|trousers|leggings|tights|pantyhose|stockings|thighhighs|thigh-highs|"
+        r"shorts|hot\s+pants|booty\s+shorts|skirt|miniskirt|micro\s+skirt|dress|gown|"
+        r"panties|underwear|briefs|thong|g-string|knickers|boy\s+shorts|"
+        r"yoga\s+pants|sweatpants|joggers|culottes|capris|chaps|"
+        r"bodysuit|catsuit|leotard|unitard|onesie|overalls|romper)"
+    )
+    # Remove adj+garment sequences
+    t = re.sub(rf"\b{adj}{garment}\b", " ", t, flags=re.I)
+    # Remove "matching" left dangling
+    t = re.sub(r"\bmatching\b", " ", t, flags=re.I)
+    # Clean "wearing" / "in" empties
+    t = re.sub(r"\bwearing\s+(?=,|[.]|$)", "", t, flags=re.I)
+    t = re.sub(r"\bin\s+(?=,|[.]|$)", "", t, flags=re.I)
+    # Tidy conjunctions and whitespace
+    t = re.sub(r"\b(and|with|plus)\s+(and|with|plus)\b", r"\1", t, flags=re.I)
+    t = re.sub(r"\s+and\s*,", ",", t, flags=re.I)
+    t = re.sub(r",\s*and\b", ",", t, flags=re.I)
+    # Tidy conjunctions and whitespace
+    for _ in range(3):
+        t = re.sub(r"\b(and|with|plus)\s+(and|with|plus)\b", r"\1", t, flags=re.I)
+        t = re.sub(r"\bwearing\s+(a|an)\s+(and|,)\s*", "wearing ", t, flags=re.I)
+        t = re.sub(r"\bwearing\s+and\b", "wearing", t, flags=re.I)
+        t = re.sub(r"\band\s*,", ",", t, flags=re.I)
+        t = re.sub(r",\s*and\b", ",", t, flags=re.I)
+        t = re.sub(r"\s+and\s*$", "", t, flags=re.I)
+        t = re.sub(r",\s*and\s*$", "", t, flags=re.I)
+        t = re.sub(r"\bwearing\s*$", "", t, flags=re.I)
+        t = re.sub(r"\bwearing\s*\.", ".", t, flags=re.I)
+        t = re.sub(r",\s*,+", ",", t)
+        t = re.sub(r"\s{2,}", " ", t)
+        t = re.sub(r"\s+,", ",", t)
+        t = t.strip(" ,.")
+        if t and not t.endswith("."):
+            pass
+    return t.strip(" ,")
+
+
+
+
+
+def _bottom_access_clause(style="flux"):
+    if style == "pony":
+        return "bottomless, no pants, no panties, lower body undressed"
+    return "bottomless, lower body undressed for clear access between the legs"
+
+
+
+
+# --- Reference image helpers (subject slots + auto toy from /images/<word>/) ---
+_TOY_TRIGGER_FOLDERS = {
+    "dildo": "dildo",
+    "double-ended dildo": "double_ended_dildo",
+    "double ended dildo": "double_ended_dildo",
+    "dragon dildo": "dragon_dildo",
+    "dragon_dildo": "dragon_dildo",
+    "vibrator": "vibrator",
+    "wand vibrator": "vibrator",
+    "butt plug": "buttplug",
+    "buttplug": "buttplug",
+    "butt-plug": "buttplug",
+    "anal beads": "anal_beads",
+    "strap-on": "strapon",
+    "strap on": "strapon",
+    "sybian": "sybian",
+    "sex machine": "sex_machine",
+    "thrusting machine": "sex_machine",
+    "fucking machine": "sex_machine",
+}
+
+# Anatomy hints so Flux knows which end is which on the reference object
+_TOY_PART_HINTS = {
+    # Reference images are always oriented top-to-bottom: tip / insertable end at the TOP of the image, base at the BOTTOM.
+    "dildo": (
+        "the reference image is oriented top to bottom with the tip at the top of the image and the base at the bottom; "
+        "on the reference dildo: the tip/glans is the top end, the shaft is the middle, "
+        "and the base or balls and suction cup are the bottom end"
+    ),
+    "dragon dildo": (
+        "the reference image is oriented top to bottom with the tip at the top of the image and the base at the bottom; "
+        "on the reference dragon dildo: the tapered tip is the top end, the ridged or knotted shaft is the middle, "
+        "and the wide flared base is the bottom end"
+    ),
+    "vibrator": (
+        "the reference image is oriented top to bottom with the working head at the top of the image and the handle at the bottom; "
+        "on the reference vibrator: the vibrating head is the top/working end, the handle is the bottom end "
+        "held in the hand"
+    ),
+    "butt plug": (
+        "the reference image is oriented top to bottom with the tip at the top of the image and the flared base at the bottom; "
+        "on the reference butt plug: the tapered tip inserts first, the bulb is the middle, "
+        "and the wide flared base stays outside the body at the bottom"
+    ),
+}
+# normalize aliases for part hints
+_TOY_PART_HINTS["dragon_dildo"] = _TOY_PART_HINTS["dragon dildo"]
+_TOY_PART_HINTS["buttplug"] = _TOY_PART_HINTS["butt plug"]
+_TOY_PART_HINTS["wand vibrator"] = _TOY_PART_HINTS["vibrator"]
+_TOY_PART_HINTS["double-ended dildo"] = (
+    "the reference image is oriented top to bottom; both ends are insertable tips with a shared shaft in the middle"
+)
+_TOY_PART_HINTS["double ended dildo"] = _TOY_PART_HINTS["double-ended dildo"]
+_TOY_PART_HINTS["anal beads"] = (
+    "the reference image is oriented top to bottom with the smallest bead at the top and the retrieval ring/handle at the bottom"
+)
+_TOY_PART_HINTS["strap-on"] = (
+    "the reference image is oriented top to bottom with the dildo tip at the top and the harness base at the bottom"
+)
+_TOY_PART_HINTS["strap on"] = _TOY_PART_HINTS["strap-on"]
+_TOY_PART_HINTS["sybian"] = (
+    "the reference image shows a ride-on vibrator; the vibrating pad/attachment is on top and the machine housing is below"
+)
+_TOY_PART_HINTS["sex machine"] = (
+    "the reference image shows a thrusting machine; the dildo attachment points outward from the machine arm"
+)
+_TOY_PART_HINTS["thrusting machine"] = _TOY_PART_HINTS["sex machine"]
+_TOY_PART_HINTS["fucking machine"] = _TOY_PART_HINTS["sex machine"]
+
+def _node_dir():
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def _list_image_files(folder):
+    """List image files in folder (non-recursive). Supports common extensions incl. uppercase."""
+    if not folder or not os.path.isdir(folder):
+        return []
+    exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+    files = []
+    try:
+        names = os.listdir(folder)
+    except OSError as e:
+        print(f"[RealisticPrompt] cannot list folder {folder}: {e}")
+        return []
+    for name in names:
+        p = os.path.join(folder, name)
+        if os.path.isfile(p) and os.path.splitext(name)[1].lower() in exts:
+            files.append(p)
+    return sorted(files)
+
+
+def _resolve_images_dir(object_name, create=False):
+    """Find images/<object_name> that actually contains image files.
+
+    Search order (first folder WITH images wins):
+      1) <this node dir>/images/<object>
+      2) <parent of node dir>/images/<object>  (custom_nodes package root)
+      3) <cwd>/images/<object>                 (ComfyUI root when launched normally)
+      4) ./images/<object>
+      5) /images/<object>
+
+    Only creates an empty folder when create=True and none of the candidates exist.
+    Never prefers an empty folder over one that has files.
+    """
+    node = _node_dir()
+    cwd = os.getcwd()
+    candidates = [
+        os.path.normpath(os.path.join(node, "images", object_name)),
+        os.path.normpath(os.path.join(node, "..", "images", object_name)),
+        os.path.normpath(os.path.join(node, "..", "..", "images", object_name)),
+        os.path.normpath(os.path.join(cwd, "images", object_name)),
+        os.path.normpath(os.path.join("images", object_name)),
+        os.path.normpath(os.path.join("/images", object_name)),
+    ]
+    # de-dupe while preserving order
+    seen = set()
+    uniq = []
+    for c in candidates:
+        if c not in seen:
+            seen.add(c)
+            uniq.append(c)
+    candidates = uniq
+
+    with_files = []
+    existing_empty = []
+    for c in candidates:
+        if os.path.isdir(c):
+            files = _list_image_files(c)
+            if files:
+                with_files.append((c, len(files)))
+            else:
+                existing_empty.append(c)
+
+    if with_files:
+        chosen, n = with_files[0]
+        print(f"[RealisticPrompt] using images/{object_name} -> {chosen} ({n} file(s))")
+        return chosen
+
+    if create:
+        # Prefer creating next to the node; fall back to cwd
+        for target in (candidates[0], os.path.normpath(os.path.join(cwd, "images", object_name))):
+            try:
+                os.makedirs(target, exist_ok=True)
+                print(f"[RealisticPrompt] created empty image folder (add files here): {target}")
+                return target
+            except Exception as e:
+                print(f"[RealisticPrompt] could not create {target}: {e}")
+
+    if existing_empty:
+        print(f"[RealisticPrompt] images/{object_name} exists but has no images: {existing_empty[0]}")
+        return existing_empty[0]
+
+    print(f"[RealisticPrompt] images/{object_name} not found. Searched: {candidates}")
+    return candidates[0]
+
+
+def _resolve_body_category(choice, seed):
+    """Resolve subject_N_random dropdown to a concrete body category or None.
+
+    Returns one of: None, 'thin', 'fit', 'chubby', 'obese'.
+    """
+    if choice is None:
+        return None
+    s = str(choice).strip().lower()
+    if s in ("", "none", "null", "false", "0", "undefined"):
+        return None
+    if s == "random":
+        opts = ["thin", "fit", "chubby", "obese"]
+        return get_smart_random(["Random"] + opts, seed) or "fit"
+    if s in BODY_CATEGORY_MAP:
+        return s
+    # Legacy boolean True from old workflows
+    if s in ("true", "1", "yes"):
+        opts = ["thin", "fit", "chubby", "obese"]
+        return get_smart_random(["Random"] + opts, seed) or "fit"
+    return None
+
+
+def _apply_body_category_to_subject(subject_text, category):
+    """Force body_type + breast_size matching the random-folder category.
+
+    Rewrites the subject into natural Flux prose, e.g.
+    "A 30-year-old woman with a chubby body and large breasts, ..."
+    rather than prepending raw tags.
+    """
+    if not category or category not in BODY_CATEGORY_MAP:
+        return subject_text or ""
+    body, bsize = BODY_CATEGORY_MAP[category]
+    text = subject_text or ""
+
+    # Strip old body-type phrases
+    body_patterns = [
+        r"\b(?:slim|skinny|thin|athletic|fit|toned|muscular|curvy|voluptuous|hourglass|"
+        r"petite|plus[\s-]?size|overweight|obese|chubby|plump|thicc|soft thick|"
+        r"petite curvy|curvy thick|slim thick|medium build|average build|"
+        r"dad bod|bodybuilder|bear|stocky|lean)\s*(?:body|figure|build)?\b",
+        r"\b(?:slim body|athletic body|fit body|curvy body|voluptuous body|"
+        r"hourglass figure|obese body|chubby body|plump body|plus size body|"
+        r"overweight body|petite body)\b",
+    ]
+    for pat in body_patterns:
+        text = re.sub(pat, " ", text, flags=re.IGNORECASE)
+
+    # Strip old breast-size phrases
+    breast_patterns = [
+        r"\b(?:flat chest|tiny breasts?|petite breasts?|small breasts?|medium breasts?|"
+        r"large breasts?|big breasts?|huge breasts?|massive breasts?|enormous breasts?|"
+        r"gigantic breasts?|colossal breasts?|hyper breasts?|hyper gigantic breasts?|"
+        r"impossibly large breasts?|extreme hyper breasts?)\b",
+        r"\bbreasts?\s+(?:larger than her head|twice as large as her head|"
+        r"so large they rest on her thighs when standing)\b",
+        r"\bwith\s+(?:flat chest|tiny|petite|small|medium|large|big|huge|massive|"
+        r"enormous|gigantic|colossal|hyper(?:\s+gigantic)?|impossibly large|extreme hyper)\s+breasts?\b",
+    ]
+    for pat in breast_patterns:
+        text = re.sub(pat, " ", text, flags=re.IGNORECASE)
+
+    # Clean broken grammar left by stripping (orphaned articles / with)
+    text = re.sub(r"\bwith\s*,", ",", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwith\s+with\b", "with", text, flags=re.IGNORECASE)
+    text = re.sub(r"\ba\s+with\b", "with", text, flags=re.IGNORECASE)
+    text = re.sub(r"\ban\s+with\b", "with", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwith\s+(?:an?|the)\s*,", ",", text, flags=re.IGNORECASE)
+    text = re.sub(r",\s*(?:an?|the)\s*,", ",", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(?:an?|the)\s*,", ",", text, flags=re.IGNORECASE)
+    text = re.sub(r",\s*,+", ", ", text)
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,.")
+
+    body_art = ("an " if body[0].lower() in "aeiou" else "a ") + body
+    inject = f"with {body_art} and {bsize}"
+
+    if not text:
+        return f"a woman {inject}"
+
+    # Prefer: "... woman with a chubby body and large breasts, ..."
+    # Replace an existing leading "with ..." or insert after the noun phrase.
+    low = text.lower()
+    m = re.match(
+        r"^(a\s+\d+-year-old\s+(?:\w+\s+)?(?:woman|man|person|futanari woman)"
+        r"|an?\s+(?:woman|man|person|futanari woman)"
+        r"|a\s+(?:MILF|mature)\s+(?:\w+\s+)?(?:woman|man|person))"
+        r"\b",
+        text, flags=re.IGNORECASE,
+    )
+    if m:
+        head = text[:m.end()]
+        rest = text[m.end():].lstrip(" ,")
+        # Drop a leftover leading "with ..." fragment
+        rest = re.sub(r"^with\s+", "", rest, count=1, flags=re.IGNORECASE).lstrip(" ,")
+        out = f"{head} {inject}"
+        if rest:
+            out += f", {rest}"
+        out = re.sub(r"\s{2,}", " ", out).strip(" ,")
+        if out and out[0].islower():
+            out = out[0].upper() + out[1:]
+        return out
+
+    # Fallback: put inject after first comma-separated chunk
+    if "," in text:
+        head, rest = text.split(",", 1)
+        return f"{head.strip()} {inject},{rest}"
+    return f"{text} {inject}"
+
+
+def _pick_random_image(folder, seed):
+    files = _list_image_files(folder)
+    if not files:
+        print(f"[RealisticPrompt] no images in folder: {folder}")
+        return None
+    rng = random.Random(seed)
+    chosen = rng.choice(files)
+    print(f"[RealisticPrompt] picked ref image: {chosen}")
+    return chosen
+
+
+def _load_image_tensor(path):
+    """Load image to ComfyUI IMAGE tensor (1,H,W,3) float 0..1. Returns None on failure."""
+    if not path or not os.path.isfile(path):
+        print(f"[RealisticPrompt] ref image path missing: {path}")
+        return None
+    try:
+        import torch
+        from PIL import Image
+        import numpy as np
+        img = Image.open(path)
+        # Handle palette / alpha
+        if img.mode in ("RGBA", "P"):
+            img = img.convert("RGBA")
+            background = Image.new("RGB", img.size, (0, 0, 0))
+            background.paste(img, mask=img.split()[-1] if img.mode == "RGBA" else None)
+            img = background
+        else:
+            img = img.convert("RGB")
+        arr = np.array(img).astype(np.float32) / 255.0
+        if arr.ndim != 3 or arr.shape[2] != 3:
+            print(f"[RealisticPrompt] unexpected image shape {arr.shape} for {path}")
+            return None
+        # ComfyUI IMAGE: batch, height, width, channels
+        tensor = torch.from_numpy(arr)[None,]
+        print(f"[RealisticPrompt] loaded ref image {path} shape={tuple(tensor.shape)}")
+        return tensor
+    except Exception as e:
+        print(f"[RealisticPrompt] failed to load ref image {path}: {e}")
+        return None
+
+
+def _blank_image_tensor():
+    try:
+        import torch
+        return torch.zeros((1, 64, 64, 3), dtype=torch.float32)
+    except Exception:
+        return None
+
+
+def _gender_word_from_subject(text):
+    low = (text or "").lower()
+    if any(w in low for w in ("1boy", " man", " a man", "male")) and "woman" not in low:
+        return "man"
+    if "futanari" in low:
+        return "woman"
+    return "woman"
+
+
+def _detect_toy_triggers(text):
+    """Return list of trigger keys found. Longer phrases first so 'dragon dildo' wins over 'dildo'."""
+    low = (text or "").lower()
+    found = []
+    # sort by phrase length descending
+    words = sorted(_TOY_TRIGGER_FOLDERS.keys(), key=lambda w: len(w), reverse=True)
+    matched_spans = []
+    for word in words:
+        for m in re.finditer(rf"\b{re.escape(word)}\b", low):
+            span = m.span()
+            # skip if overlaps an already matched longer phrase
+            if any(not (span[1] <= s[0] or span[0] >= s[1]) for s in matched_spans):
+                continue
+            folder_key = word
+            if folder_key not in found:
+                found.append(folder_key)
+            matched_spans.append(span)
+    return found
+
+
+def _build_subject_ref_lines(subjects, use_flags, keep_face_hair):
+    """use_flags: list of bool for slots 1..n matching subjects."""
+    lines = []
+    for i, subj in enumerate(subjects):
+        if i >= len(use_flags) or not use_flags[i]:
+            continue
+        slot = i + 1
+        gender = _gender_word_from_subject(subj)
+        if keep_face_hair:
+            lines.append(f"image {slot} is {gender} {slot}; keep face and hair identical.")
+        else:
+            lines.append(f"image {slot} is {gender} {slot}.")
+    return lines
+
+
+
+def _flux_subject_to_pony_tags(subject_text):
+    """Turn Flux prose subjects into short Pony-style tags.
+
+    Example in:
+      "A 30-year-old woman with a chubby body and large breasts, long hair, with a big smile, wearing a lace corset."
+    Example out:
+      "30-year-old, chubby body, large breasts, long hair, smile, lace corset"
+    """
+    if not subject_text or not str(subject_text).strip():
+        return ""
+    text = str(subject_text).strip().rstrip(".")
+
+    # Drop leading article + age + ethnicity + noun wrapper
+    text = re.sub(
+        r"^(?:an?\s+|the\s+)?(?:(\d+)\s*[- ]?year[- ]old\s+)?(?:milf\s+|mature\s+)?"
+        r"(?:[A-Za-z]+\s+)?(?:futanari\s+)?(?:woman|man|girl|boy|person|female|male)\b[, ]*",
+        lambda m: (f"{m.group(1)}-year-old, " if m.group(1) else ""),
+        text,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+
+    # Normalize connectors Flux prose uses
+    text = re.sub(r"\bwith\s+an?\s+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwith\s+", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bwearing\s+(?:an?\s+)?", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\band\s+", ", ", text, flags=re.IGNORECASE)
+
+    # Common phrase cleanups → compact tags
+    replacements = [
+        (r"\ba\s+big\s+smile\b", "smile"),
+        (r"\bbig\s+smile\b", "smile"),
+        (r"\bsmiling\b", "smile"),
+        (r"\bcompletely\s+nude\b", "nude"),
+        (r"\bnude\b", "nude"),
+        (r"\barms?\s+above\s+(?:her\s+|his\s+)?head\b", "arms above head"),
+        (r"\blooking\s+at\s+(?:the\s+)?viewer\b", "looking at viewer"),
+    ]
+    for pat, rep in replacements:
+        text = re.sub(pat, rep, text, flags=re.IGNORECASE)
+
+    # Split on commas / semicolons
+    parts = re.split(r"[,;]+", text)
+    out = []
+    seen = set()
+    drop_exact = {
+        "a", "an", "the", "woman", "man", "girl", "boy", "person",
+        "female", "male", "she", "he", "her", "his", "and",
+    }
+    for p in parts:
+        p = re.sub(r"\s{2,}", " ", p).strip(" .,")
+        if not p:
+            continue
+        low = p.lower()
+        if low in drop_exact:
+            continue
+        # Skip pure pronouns / leftover articles
+        if re.fullmatch(r"(?:an?|the)", low):
+            continue
+        # Pony prefers underscores for multi-word tags, keep spaces for readability of clothing
+        # but collapse obvious body tags
+        key = low
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(p)
+
+    return ", ".join(out)
+
+
+
+class CR_Pony_Master:
+    def __init__(self):
+        pass
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
+                "location": (LOCATIONS, {"default": "Random"}),
+                "lighting": (LIGHTING, {"default": "Random"}),
+                "camera": (CAMERAS, {"default": "Random"}),
+                "use_break": ("BOOLEAN", {"default": False}),
+            },
+            "optional": {
+                "sex_act_lesbian": (SEX_ACTS_LESBIAN, {"default": "None"}),
+                "sex_act_gay": (SEX_ACTS_GAY, {"default": "None"}),
+                "sex_act_straight": (SEX_ACTS_STRAIGHT, {"default": "None"}),
+                "sex_act_threesome": (SEX_ACTS_THREESOME, {"default": "None"}),
+                "sex_act_foursome": (SEX_ACTS_FOURSOME, {"default": "None"}),
+                "sex_act_solo": (SEX_ACTS_SOLO, {"default": "None"}),
+                "sex_position": (SEX_POSITIONS, {"default": "None"}),
+                "scenario_solo": (SCENARIOS_SOLO, {"default": "None"}),
+                "scenario_solo_toys": (SCENARIOS_SOLO_TOYS, {"default": "None"}),
+                "scenario_straight": (SCENARIOS_STRAIGHT, {"default": "None"}),
+                "scenario_lesbian": (SCENARIOS_LESBIAN, {"default": "None"}),
+                "scenario_lesbian_toys": (SCENARIOS_LESBIAN_TOYS, {"default": "None"}),
+                "scenario_gay": (SCENARIOS_GAY, {"default": "None"}),
+                "scenario_threesome": (SCENARIOS_THREESOME, {"default": "None"}),
+                "scenario_foursome": (SCENARIOS_FOURSOME, {"default": "None"}),
+                "source_bias": (["None", "photorealistic", "anime style", "illustration"], {"default": "photorealistic"}),
+                "style_preset": (["None", "photorealistic", "cinematic", "studio glamour", "raw photo"], {"default": "photorealistic"}),
+                "location_pool": (LOCATION_POOL_OPTIONS, {"default": "all"}),
+                "camera_angle": (CAMERA_ANGLES, {"default": "None"}),
+                "shot_framing": (SHOT_FRAMING, {"default": "None"}),
+                "composition": (COMPOSITIONS, {"default": "None"}),
+                "scenario_preset": (SCENARIO_PRESETS, {"default": "None"}),
+                "scene_intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "use_image_1": ("BOOLEAN", {"default": False}),
+                "use_image_2": ("BOOLEAN", {"default": False}),
+                "use_image_3": ("BOOLEAN", {"default": False}),
+                # Body-category random subject: None | Random | thin | fit | chubby | obese
+                # Random picks a category; specific value forces that sub-folder under random_girl/ / random_man/
+                # and overwrites body_type + breast_size on the subject text.
+                "subject_1_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
+                "subject_2_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
+                "keep_face_hair": ("BOOLEAN", {"default": True}),
+                "facial_reference": (["None", "Random", "facial", "cum in mouth", "cum on tongue", "bukkake"], {"default": "None"}),
+                "subject_1": ("STRING", {"forceInput": True}),
+                "subject_2": ("STRING", {"forceInput": True}),
+                "subject_3": ("STRING", {"forceInput": True}),
+                "subject_4": ("STRING", {"forceInput": True}),
+                "extra_text": ("STRING", {"multiline": True, "default": "", "dynamicPrompts": False}),
+            }
+        }
+
+    # image_1..image_4 = ordered slots matching prompt "image 1".."image 4".
+    # Wire these once into TextEncoder / reference inputs; no re-patching when toggles change.
+    # Named outputs remain for debug previews.
+    RETURN_TYPES = ("STRING", "STRING", "INT",
+                    "IMAGE", "IMAGE", "IMAGE", "IMAGE",
+                    "IMAGE", "IMAGE", "IMAGE", "IMAGE",
+                    "STRING")
+    RETURN_NAMES = ("positive_prompt", "negative_prompt", "image_count",
+                    "image_1", "image_2", "image_3", "image_4",
+                    "subject_1_image", "subject_2_image", "toy_image", "facial_image",
+                    "images_used")
+    FUNCTION = "generate_master"
+    CATEGORY = "Realistic Prompt Generator"
+
+    def _apply_image_refs(self, positive, subjects, seed,
+                          use_image_1, use_image_2, use_image_3, keep_face_hair,
+                          facial_reference=False,
+                          subject_1_random="None", subject_2_random="None"):
+        """Append subject/toy/facial image instructions.
+
+        subject_N_random is a body-category dropdown:
+          None | Random | thin | fit | chubby | obese
+        When set, loads from images/random_girl/<cat>/ (or random_man/<cat>/)
+        and rewrites that subject's body_type + breast_size to match the category.
+        """
+        subjects = list(subjects or [])
+        use_flags = [bool(use_image_1), bool(use_image_2), bool(use_image_3)]
+        used_log = []
+        slot_tensors = {}
+
+        cat1 = _resolve_body_category(subject_1_random, seed + 51)
+        cat2 = _resolve_body_category(subject_2_random, seed + 52)
+
+        if cat1:
+            use_flags[0] = True
+        if cat2:
+            use_flags[1] = True
+
+        n_subject_slots = 0
+        for i, flag in enumerate(use_flags):
+            if flag and i < max(len(subjects), 3):
+                n_subject_slots += 1
+        if cat1 and n_subject_slots < 1:
+            n_subject_slots = max(n_subject_slots, 1)
+        if cat2 and n_subject_slots < 2:
+            n_subject_slots = max(n_subject_slots, 2)
+
+        # Overwrite body_type + breast_size on subject strings to match folder category
+        if cat1:
+            if len(subjects) < 1:
+                subjects.append("")
+            subjects[0] = _apply_body_category_to_subject(subjects[0], cat1)
+            print(f"[RealisticPrompt] subject_1 body category '{cat1}' -> forced body/breast on subject text")
+        if cat2:
+            while len(subjects) < 2:
+                subjects.append("")
+            subjects[1] = _apply_body_category_to_subject(subjects[1], cat2)
+            print(f"[RealisticPrompt] subject_2 body category '{cat2}' -> forced body/breast on subject text")
+
+        subject_1_img = _blank_image_tensor()
+        subject_2_img = _blank_image_tensor()
+
+        def _subject_folder_for(idx, category):
+            subj_text = subjects[idx] if idx < len(subjects) else ""
+            gender = _gender_word_from_subject(subj_text) if subj_text else "woman"
+            base = "random_man" if gender == "man" else "random_girl"
+            if category:
+                return f"{base}/{category}"
+            return base
+
+        if cat1:
+            folder_key = _subject_folder_for(0, cat1)
+            print(f"[RealisticPrompt] subject_1_random -> folder key '{folder_key}'")
+            folder = _resolve_images_dir(folder_key, create=True)
+            p = _pick_random_image(folder, seed + 51)
+            loaded = _load_image_tensor(p) if p else None
+            if loaded is not None:
+                subject_1_img = loaded
+                slot_tensors[1] = loaded
+                used_log.append(f"slot 1 / subject_1_image [{folder_key}]: {p}")
+            else:
+                used_log.append(f"slot 1 / subject_1_image [{folder_key}]: (none — folder empty or missing: {folder})")
+                print(f"[RealisticPrompt] subject_1_image is blank — put images in images/{folder_key}/")
+        if cat2:
+            folder_key = _subject_folder_for(1, cat2)
+            print(f"[RealisticPrompt] subject_2_random -> folder key '{folder_key}'")
+            folder = _resolve_images_dir(folder_key, create=True)
+            p = _pick_random_image(folder, seed + 52)
+            loaded = _load_image_tensor(p) if p else None
+            if loaded is not None:
+                subject_2_img = loaded
+                slot_tensors[2] = loaded
+                used_log.append(f"slot 2 / subject_2_image [{folder_key}]: {p}")
+            else:
+                used_log.append(f"slot 2 / subject_2_image [{folder_key}]: (none — folder empty or missing: {folder})")
+                print(f"[RealisticPrompt] subject_2_image is blank — put images in images/{folder_key}/")
+
+        ref_lines = _build_subject_ref_lines(subjects, use_flags, keep_face_hair)
+        if cat1 and (not subjects or not use_flags[0] is False):
+            if not any("use image 1" in (ln or "").lower() for ln in ref_lines):
+                gender = _gender_word_from_subject(subjects[0]) if subjects else "woman"
+                line = (f"image 1 is {gender} 1; keep face and hair identical." if keep_face_hair else f"image 1 is {gender} 1.")
+                ref_lines.insert(0, line)
+        if cat2:
+            if not any("use image 2" in (ln or "").lower() for ln in ref_lines):
+                gender = _gender_word_from_subject(subjects[1]) if len(subjects) > 1 else "woman"
+                line = (f"image 2 is {gender} 2; keep face and hair identical." if keep_face_hair else f"image 2 is {gender} 2.")
+                if ref_lines and "use image 1" in ref_lines[0].lower():
+                    ref_lines.insert(1, line)
+                else:
+                    ref_lines.insert(0, line)
+
+        # Detect toy triggers in the full positive so far
+        triggers = _detect_toy_triggers(positive)
+        toy_img = _blank_image_tensor()
+        # Prefer loading the first trigger's image (Comfy has one toy_image output for now)
+        for ti, word in enumerate(triggers):
+            toy_slot = n_subject_slots + 1 + ti
+            folder_name = _TOY_TRIGGER_FOLDERS.get(word, word.replace(" ", "_"))
+            folder = _resolve_images_dir(folder_name, create=True)
+            path = _pick_random_image(folder, seed + 99 + ti)
+            loaded = _load_image_tensor(path) if path else None
+            if loaded is not None:
+                slot_tensors[toy_slot] = loaded
+                if ti == 0:
+                    toy_img = loaded
+            if path:
+                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: {path}")
+            else:
+                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: (none — folder empty or missing: {folder})")
+            display = word.replace("_", " ")
+            # Keep toy refs short — Flux 2 weights early tokens; long tip-up essays dilute the scene
+            line = (
+                f"image {toy_slot} is the {display} reference (tip at top, base at bottom); "
+                f"match its exact shape in the scene."
+            )
+            ref_lines.append(line)
+
+        # Cum / facial reference: last image slot, random from images/<type>
+        # Dropdown: None | Random | facial | cum in mouth | cum on tongue
+        _FACIAL_REF_OPTIONS = ["facial", "cum in mouth", "cum on tongue", "bukkake"]
+        _FACIAL_REF_FOLDERS = {
+            "facial": "facial",
+            "cum in mouth": "cum_in_mouth",
+            "cum on tongue": "cum_on_tongue",
+            "bukkake": "bukkake",
+        }
+        _FACIAL_REF_PROMPTS = {
+            "facial": (
+                "she has a facial, a heavy load of cum on her face. "
+                "image {slot} is the facial reference for the cum only — "
+                "match the exact cum pattern from image {slot} onto her face: "
+                "the same placement on the forehead, eyelids and eyes, cheeks, nose, lips, chin and hairline; "
+                "the same amount, the same shapes of the splatters and drips, and the same strands running down. "
+                "copy the cum distribution from image {slot} as closely as possible; "
+                "do not invent a different pattern."
+            ),
+            "cum in mouth": (
+                "she is looking directly into the camera with her mouth open, "
+                "showing cum in her mouth, a visible load of cum inside and at her lips. "
+                "image {slot} is the cum-in-mouth reference — "
+                "match the exact amount and placement of cum in the mouth from image {slot}: "
+                "the same fill level, the same spill at the lips and corners of the mouth, "
+                "and the same strings or drips if present. "
+                "copy the cum-in-mouth look from image {slot} as closely as possible; "
+                "do not invent a different pattern. "
+                "her eyes face the camera, mouth open."
+            ),
+            "cum on tongue": (
+                "she is looking directly into the camera with her mouth open and her tongue out, "
+                "showing cum on her tongue, a visible load of cum resting on the tongue surface. "
+                "image {slot} is the cum-on-tongue reference — "
+                "match the exact amount and shape of cum on the tongue from image {slot}: "
+                "the same placement on the tongue surface, the same thickness and pools, "
+                "and any spill toward the lips. "
+                "copy the cum-on-tongue look from image {slot} as closely as possible; "
+                "do not invent a different pattern. "
+                "her eyes face the camera, mouth open, tongue out."
+            ),
+            "bukkake": (
+                "tight head-and-shoulders portrait, camera aimed at her face from a flattering slightly-above or eye-level angle, "
+                "she is looking into the camera with her mouth wide open, "
+                "bukkake: a large amount of thick cum filling her mouth and spilling over her lips, chin and cheeks. "
+                "image {slot} is the bukkake reference — "
+                "match the exact heavy cum load from image {slot}: "
+                "the same volume of cum in the mouth, the same overflow on the lips and chin, "
+                "the same streaks and pools on the face. "
+                "copy the cum amount and placement from image {slot} as closely as possible; "
+                "do not invent a lighter or different pattern. "
+                "focus on the head and face, mouth open, eyes toward the camera."
+            ),
+        }
+        facial_img = _blank_image_tensor()
+        n_facial = 0
+        fr = (facial_reference or "None").strip().lower()
+        if fr == "random":
+            fr = get_smart_random(["Random"] + _FACIAL_REF_OPTIONS, seed + 776) or "facial"
+            if fr in ("Random", "None"):
+                fr = "facial"
+        if fr and fr not in ("none", "null", "", "false", "0"):
+            folder_name = _FACIAL_REF_FOLDERS.get(fr)
+            prompt_tmpl = _FACIAL_REF_PROMPTS.get(fr)
+            if folder_name and prompt_tmpl:
+                n_facial = 1
+                facial_slot = n_subject_slots + len(triggers) + 1
+                folder = _resolve_images_dir(folder_name, create=True)
+                path = _pick_random_image(folder, seed + 777)
+                loaded = _load_image_tensor(path) if path else None
+                if loaded is not None:
+                    facial_img = loaded
+                    slot_tensors[facial_slot] = loaded
+                if path:
+                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: {path}")
+                else:
+                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
+                ref_lines.append(prompt_tmpl.format(slot=facial_slot))
+
+        image_count = n_subject_slots + len(triggers) + n_facial
+
+        if ref_lines:
+            positive = positive.rstrip()
+            if not positive.endswith("."):
+                positive += "."
+            positive += " " + " ".join(ref_lines)
+
+        if used_log:
+            images_used = f"image_count={image_count}\n" + "\n".join(used_log)
+        else:
+            images_used = f"image_count={image_count}\n(no reference images selected)"
+        print(f"[RealisticPrompt] images_used:\n{images_used}")
+
+        blank = _blank_image_tensor()
+        image_1 = slot_tensors.get(1, blank)
+        image_2 = slot_tensors.get(2, blank)
+        image_3 = slot_tensors.get(3, blank)
+        image_4 = slot_tensors.get(4, blank)
+
+        return (
+            positive, int(image_count),
+            image_1, image_2, image_3, image_4,
+            subject_1_img, subject_2_img, toy_img, facial_img,
+            images_used,
+        )
+
+
+    def generate_master(self, seed, prompt_style, location, lighting, camera, use_break,
+                       sex_act_lesbian="None", sex_act_gay="None", sex_act_straight="None",
+                       sex_act_threesome="None", sex_act_foursome="None", sex_act_solo="None",
+                       sex_position="None",
+                       scenario_solo="None", scenario_solo_toys="None",
+                       scenario_straight="None", scenario_lesbian="None",
+                       scenario_lesbian_toys="None",
+                       scenario_gay="None", scenario_threesome="None", scenario_foursome="None",
+                       source_bias="photorealistic", style_preset="photorealistic",
+                       location_pool="all", camera_angle="None", shot_framing="None", composition="None",
+                       scenario_preset="None", scene_intensity="None",
+                       use_image_1=False, use_image_2=False, use_image_3=False, keep_face_hair=True,
+                       subject_1_random="None", subject_2_random="None",
+                       facial_reference="None",
+                       subject_1=None, subject_2=None, subject_3=None, subject_4=None,
+                       extra_text=""):
+
+        random.seed(seed)
+        style = (prompt_style or "flux").lower().strip()
+
+        subjects = [
+            s for s in [subject_1, subject_2, subject_3, subject_4]
+            if s and str(s).strip() and str(s).strip().lower() not in ("none", "null", "undefined")
+        ]
+
+        # Body-category folders (thin/fit/chubby/obese): force matching body_type + breast_size
+        # onto the subject text BEFORE the prompt is assembled, so the phrases actually appear.
+        cat1_early = _resolve_body_category(subject_1_random, seed + 51)
+        cat2_early = _resolve_body_category(subject_2_random, seed + 52)
+        if cat1_early:
+            if len(subjects) < 1:
+                subjects.append("")
+            subjects[0] = _apply_body_category_to_subject(subjects[0], cat1_early)
+            print(f"[RealisticPrompt] early subject_1 category '{cat1_early}' -> {BODY_CATEGORY_MAP[cat1_early]}")
+        if cat2_early:
+            while len(subjects) < 2:
+                subjects.append("")
+            subjects[1] = _apply_body_category_to_subject(subjects[1], cat2_early)
+            print(f"[RealisticPrompt] early subject_2 category '{cat2_early}' -> {BODY_CATEGORY_MAP[cat2_early]}")
+
+        count = len(subjects)
+
+        loc_source = LOCATION_GROUPS.get(location_pool, LOCATIONS) if location_pool != "all" else LOCATIONS
+        r_loc = get_smart_random(loc_source, seed) if location == "Random" else location
+        r_light = get_smart_random(LIGHTING, seed + 1) if lighting == "Random" else lighting
+        r_cam = get_smart_random(CAMERAS, seed + 2) if camera == "Random" else camera
+
+        def _ok(v):
+            return v and str(v).strip().lower() not in ("none", "null", "", "undefined")
+
+        r_angle = get_smart_random(CAMERA_ANGLES, seed + 5) if camera_angle == "Random" else camera_angle
+        r_frame = get_smart_random(SHOT_FRAMING, seed + 6) if shot_framing == "Random" else shot_framing
+        r_comp = get_smart_random(COMPOSITIONS, seed + 7) if composition == "Random" else composition
+
+        scenario = scenario_preset if scenario_preset and str(scenario_preset) not in ("None", "none", "") else ""
+        if scenario == "Random":
+            pool = [x for x in SCENARIO_PRESETS if x not in ("Random", "None")]
+            scenario = get_smart_random(["Random"] + pool, seed + 41) or ""
+            if scenario in ("Random", "None"):
+                scenario = ""
+        if scenario and scenario in SCENARIO_HINTS:
+            loc_hint, light_hint, mood_hint = SCENARIO_HINTS[scenario]
+            # Prefer preset location when user left Random
+            if location == "Random":
+                r_loc = loc_hint
+            if lighting == "Random":
+                r_light = light_hint
+
+        # One act per category dropdown; every category that isn't None contributes.
+        r_acts = []
+        for _i, (_choice, _pool) in enumerate((
+                (sex_act_lesbian, SEX_ACTS_LESBIAN), (sex_act_gay, SEX_ACTS_GAY),
+                (sex_act_straight, SEX_ACTS_STRAIGHT), (sex_act_threesome, SEX_ACTS_THREESOME),
+                (sex_act_foursome, SEX_ACTS_FOURSOME), (sex_act_solo, SEX_ACTS_SOLO))):
+            if _choice and str(_choice) not in ("None", "none", ""):
+                _act = get_smart_random(_pool, seed + 3 + 100 * _i) if _choice == "Random" else _choice
+                if _ok(_act) and _act not in r_acts:
+                    r_acts.append(_act)
+        r_pos = ""
+        if sex_position and str(sex_position) not in ("None", "none", ""):
+            r_pos = get_smart_random(SEX_POSITIONS, seed + 4) if sex_position == "Random" else sex_position
+            if not _ok(r_pos):
+                r_pos = ""
+
+        # Detailed Flux spatial scenarios (preferred over short act names when set)
+        def _resolve_scenario(choice, pool, offset):
+            if not choice or str(choice) in ("None", "none", ""):
+                return ""
+            if choice == "Random":
+                options = [x for x in pool if x not in ("Random", "None")]
+                if not options:
+                    return ""
+                return get_smart_random(["Random"] + options, seed + offset) or ""
+            return str(choice).strip()
+
+        r_scenarios = []
+        for i, (ch, pool) in enumerate((
+            (scenario_solo, SCENARIOS_SOLO),
+            (scenario_solo_toys, SCENARIOS_SOLO_TOYS),
+            (scenario_straight, SCENARIOS_STRAIGHT),
+            (scenario_lesbian, SCENARIOS_LESBIAN),
+            (scenario_lesbian_toys, SCENARIOS_LESBIAN_TOYS),
+            (scenario_gay, SCENARIOS_GAY),
+            (scenario_threesome, SCENARIOS_THREESOME),
+            (scenario_foursome, SCENARIOS_FOURSOME),
+        )):
+            sc = _resolve_scenario(ch, pool, 50 + i)
+            if sc and sc not in ("Random", "None") and sc not in r_scenarios:
+                r_scenarios.append(sc)
+
+        # Sex/fingering/toy scenarios: strip obstructive bottoms from subjects + force access clause
+        need_access = _scenario_needs_bottom_access(r_scenarios)
+        _toy_keys = (
+            "dildo", "vibrator", "butt plug", "buttplug", "sybian", "sex machine",
+            "thrusting machine", "wand", "anal beads", "strap-on", "dragon",
+        )
+        # Toy keywords in scenarios or extra_text force access (vaginal/anal toys imply no bottoms)
+        if not need_access:
+            blob = (" ".join(r_scenarios) + " " + str(extra_text or "")).lower()
+            if any(k in blob for k in _toy_keys):
+                need_access = True
+        # Also check short sex acts
+        if not need_access:
+            for a in (r_acts or []):
+                if any(k in str(a).lower() for k in _BOTTOM_ACCESS_KEYWORDS):
+                    need_access = True
+                    break
+            if r_pos and any(k in str(r_pos).lower() for k in ("sex", "penetration", "doggy", "missionary", "cowgirl", "anal")):
+                need_access = True
+        if need_access and subjects:
+            subjects = [_strip_bottom_garments_from_text(s) for s in subjects]
+
+        # ===== PONY MODE =====
+        if style == "pony":
+            tags = ["score_9", "score_8_up", "score_7_up", "score_6_up", "score_5_up", "score_4_up"]
+            if source_bias == "anime style":
+                tags += ["source_anime"]
+            else:
+                tags += ["source_pony"]
+            if r_acts or r_pos:
+                tags.append("rating_explicit")
+
+            si = scene_intensity
+            if not si or str(si) in ("None", "none", ""):
+                si = ""
+            elif si == "Random":
+                pool = [x for x in INTENSITY_LEVELS if x not in ("Random", "None")]
+                si = get_smart_random(["Random"] + pool, seed + 40) or ""
+                if si in ("Random", "None"):
+                    si = ""
+            if si and si in INTENSITY_PONY:
+                tags.extend(INTENSITY_PONY[si])
+            if scenario and scenario not in ("None", ""):
+                tags.append(scenario.replace(" ", "_"))
+
+            if count == 1:
+                low = subjects[0].lower()
+                if not any(t in low for t in ("1girl", "1boy", "1other")):
+                    tags.append("1girl" if any(w in low for w in ("woman", "girl", "female", "she ", "1girl")) or "1girl" in low else "1boy")
+            elif count > 1:
+                count_tag, subjects = _pony_group_counts(subjects)
+                tags.append(count_tag if count_tag else f"{count}girls")
+
+            for _a in r_acts:
+                tags.append(DETAILED_SEX_ACTS_PONY.get(_a, _a))
+            if r_pos:
+                tags.append(DETAILED_SEX_POSITIONS_PONY.get(r_pos, r_pos))
+            for sc in r_scenarios:
+                # Pony gets a compressed hint, not the full paragraph
+                short = sc.split(".")[0][:80].strip()
+                if short:
+                    tags.append(short)
+            if need_access:
+                tags.append(_bottom_access_clause("pony"))
+            if subjects:
+                pony_subjects = [_flux_subject_to_pony_tags(s) for s in subjects]
+                pony_subjects = [s for s in pony_subjects if s]
+                if use_break and count > 1:
+                    for i, subj in enumerate(pony_subjects):
+                        tags.append(subj)
+                        if i < count - 1:
+                            tags.append("BREAK")
+                else:
+                    tags.extend(pony_subjects)
+            if _ok(r_loc):
+                tags.append(str(r_loc))
+            if _ok(r_light):
+                tags.append(str(r_light))
+            if _ok(r_cam):
+                tags.append(str(r_cam))
+            if _ok(r_angle):
+                tags.append(str(r_angle))
+            if _ok(r_frame):
+                tags.append(str(r_frame))
+            if _ok(r_comp):
+                tags.append(str(r_comp))
+
+            positive = ", ".join(str(t).strip() for t in tags if t and str(t).strip())
+            if extra_text and str(extra_text).strip():
+                positive += ", " + str(extra_text).strip()
+            neg = "score_6, score_5, score_4, ugly, deformed, bad anatomy, bad hands, extra limbs, extra arms, extra legs, missing limbs, fused limbs, mutated hands, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, blurry, low quality, watermark, text"
+            # Pony is text-only: no reference images, no toy/facial image slots, no "use image N" lines.
+            # Body-category text overrides still applied earlier; image loading is Flux-only.
+            blank = _blank_image_tensor()
+            image_count = 0
+            images_used = "image_count=0\n(pony mode: reference images disabled)"
+            return (
+                positive, neg, image_count,
+                blank, blank, blank, blank,
+                blank, blank, blank, blank,
+                images_used,
+            )
+
+        # ===== FLUX MODE (natural prose, subject-forward) =====
+        if style_preset == "cinematic":
+            medium = "Cinematic photograph"
+        elif style_preset == "studio glamour":
+            medium = "Studio glamour photograph"
+        elif style_preset == "raw photo":
+            medium = "Raw photo"
+        elif source_bias == "anime style":
+            medium = "Anime-style illustration"
+        elif source_bias == "illustration":
+            medium = "Digital illustration"
+        else:
+            medium = "Photorealistic photograph"
+
+        subject_text = ""
+        if subjects:
+            # Lowercase leading capitals inside multi-subject merges (Flux prose, not titles)
+            def _soft_subject(s):
+                s = (s or "").rstrip(".").strip()
+                if not s:
+                    return s
+                # Keep age pattern readable but avoid ALLCAPS words mid-sentence later
+                return s
+            cleaned_subjects = [_soft_subject(s) for s in subjects]
+            if count == 1:
+                subject_text = cleaned_subjects[0]
+            else:
+                # If we have detailed spatial scenarios, keep subjects as appearance only
+                # and let scenarios carry geometry; otherwise merge acts into the sentence.
+                if r_scenarios:
+                    subject_text = _combine_flux_subjects(cleaned_subjects, [], "", use_break)
+                else:
+                    subject_text = _combine_flux_subjects(cleaned_subjects, r_acts, r_pos, use_break)
+
+        # Detailed scenarios first (Flux spatial geometry). Short acts only if no scenario.
+        def _trim_scenario_subject(sc):
+            """If we already described the subject, drop leading 'a woman...' wrapper."""
+            if not subjects:
+                return sc
+            low = sc.lower()
+            prefixes = (
+                "a woman ", "a man ", "a person ",
+                "two women ", "two men ", "two people ",
+                "three people ", "three people: ", "four people ", "four people: ",
+                "a man and a woman ",
+                "two men and one woman ", "two women and one man ",
+            )
+            for p in prefixes:
+                if low.startswith(p):
+                    return sc[len(p):]
+            # "a man and a woman on a bed. The woman..."
+            return sc
+
+        if r_scenarios:
+            action_bits = [_trim_scenario_subject(sc) for sc in r_scenarios]
+        elif count > 1:
+            action_bits = []
+        else:
+            action_bits = [x for x in (r_acts + [r_pos]) if x]
+        if need_access:
+            action_bits.append(_bottom_access_clause("flux"))
+        setting = ""
+        if _ok(r_loc):
+            loc = str(r_loc).strip()
+            # Strip a leading article so we never get "in an A kitchen..."
+            loc = re.sub(r"^(an?|the)\s+", "", loc, count=1, flags=re.IGNORECASE)
+            low = loc.lower()
+            if low.startswith(("in ", "on ", "at ", "inside ", "under ", "beside ", "against ")):
+                setting = loc
+            else:
+                article = "an" if loc[:1].lower() in "aeiou" else "a"
+                setting = f"in {article} {loc}"
+
+        tech = []
+        if _ok(r_light):
+            tech.append(str(r_light))
+        if _ok(r_cam):
+            cam = str(r_cam)
+            tech.append(f"shot on {cam}" if any(k in cam.lower() for k in ("mm", "lens", "film", "format")) else cam)
+        if _ok(r_angle):
+            tech.append(str(r_angle))
+        if _ok(r_frame):
+            tech.append(str(r_frame))
+        if _ok(r_comp):
+            tech.append(str(r_comp))
+
+        # medium + subject + action + setting + tech → one flowing prompt
+        # Build: "Photorealistic photograph of a woman with ..., in a room, soft light, shot on 85mm"
+        positive = medium
+        if subject_text:
+            st = subject_text[0].lower() + subject_text[1:] if subject_text else subject_text
+            positive = f"{medium} of {st}"
+        if action_bits:
+            positive += ", " + ", ".join(action_bits)
+        if setting:
+            positive += f", {setting}"
+        if tech:
+            positive += ", " + ", ".join(tech)
+
+        si = scene_intensity
+        if not si or str(si) in ("None", "none", ""):
+            si = ""
+        elif si == "Random":
+            pool = [x for x in INTENSITY_LEVELS if x not in ("Random", "None")]
+            si = get_smart_random(["Random"] + pool, seed + 40) or ""
+            if si in ("Random", "None"):
+                si = ""
+        if si and si in INTENSITY_FLUX:
+            positive += ", " + ", ".join(INTENSITY_FLUX[si])
+        if scenario and scenario in SCENARIO_HINTS:
+            mood = SCENARIO_HINTS[scenario][2]
+            if mood:
+                positive += f", {mood} atmosphere"
+
+        # Flux does not use negative prompts (BFL official). Keep quality short —
+        # long boilerplate at the end dilutes the scene for Flux 2.
+        quality_bits = [
+            "sharp focus",
+            "natural skin texture",
+            "correct anatomy with two arms and two legs per person",
+            "five fingers per hand",
+        ]
+        if count >= 2 or r_scenarios or r_acts:
+            quality_bits.append("clear separation between bodies")
+        positive += ", " + ", ".join(quality_bits)
+
+        positive = positive.replace("..", ".").replace("  ", " ").strip()
+        if positive and not positive.endswith("."):
+            positive += "."
+        if extra_text and str(extra_text).strip():
+            positive += " " + str(extra_text).strip()
+
+        # Flux ignores negatives; keep empty so Comfy graphs still wire cleanly.
+        # Pony mode still uses a real negative list above.
+        neg = ""
+        positive, image_count, image_1, image_2, image_3, image_4, subject_1_img, subject_2_img, toy_img, facial_img, images_used = self._apply_image_refs(
+            positive, subjects, seed,
+            use_image_1, use_image_2, use_image_3, keep_face_hair,
+            facial_reference=facial_reference,
+            subject_1_random=subject_1_random, subject_2_random=subject_2_random,
+        )
+        return (positive, neg, image_count, image_1, image_2, image_3, image_4, subject_1_img, subject_2_img, toy_img, facial_img, images_used)
+
+
+# --- MAPPINGS ---
+
+
+NODE_CLASS_MAPPINGS = {
+    "CR_Pony_Master": CR_Pony_Master,
+    "CR_Pony_Subject_Female": CR_Pony_Subject_Female,
+    "CR_Pony_Subject_Male": CR_Pony_Subject_Male,
+}
+
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "CR_Pony_Master": "Realistic Master Prompt",
+    "CR_Pony_Subject_Female": "Realistic Female Subject",
+    "CR_Pony_Subject_Male": "Realistic Male Subject",
+}

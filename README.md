@@ -1,0 +1,100 @@
+# comfyui-realistic-prompt-generator
+
+Custom nodes for building prompts aimed at **Flux** (natural language) or **Pony** (score tags) in ComfyUI.
+
+Category: **Realistic Prompt Generator**
+
+## Nodes
+
+| Node | Internal ID | Role |
+|------|-------------|------|
+| **Realistic Master Prompt** | `CR_Pony_Master` | Scene + up to 4 subjects → positive & negative prompts, plus optional reference images. Choose **flux** or **pony** style. |
+| **Realistic Female Subject** | `CR_Pony_Subject_Female` | Female subject (body, hair, clothing, material, expression, etc.) |
+| **Realistic Male Subject** | `CR_Pony_Subject_Male` | Male subject |
+
+## Flux vs Pony (`prompt_style`)
+
+Set on **Master** and optionally on each **Subject**:
+
+### Flux (default)
+Natural prose, subject-forward, concrete medium/camera language:
+
+```text
+Photorealistic photograph of a 25-year-old Japanese woman with a curvy body, black wavy hair, brown eyes, with a gentle smile, with large perky breasts, wearing a red silk bikini, high heels, and a choker, sitting on a bed, in a cozy bedroom, soft natural window light, shot on 85mm portrait lens, medium shot.
+```
+
+### Pony
+Score tags + compact subject tags:
+
+```text
+score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, source_pony, rating_explicit, 1girl, 25 years old, Japanese, black wavy hair, curvy body, brown eyes, large breasts, perky breasts, gentle smile, red silk bikini, sitting on a bed, cozy bedroom, soft lighting, 85mm
+```
+
+Match subject `prompt_style` to the master for best results (Flux subjects + Flux master, or Pony + Pony).
+
+## Typical graph
+
+1. **Female Subject** (or Male) → `subject_prompt`
+2. Wire into Master **subject_1** (and 2–4 if needed)
+3. Master: set `prompt_style`, location, lighting, camera, optional angle/framing
+4. Connect Master **positive** / **negative** to your sampler / CLIP encode
+
+## Subject tips
+
+- Leave unused fields on **None** (no filler).
+- **Color** + **Material** + **Clothing** combine into phrases like `red silk bikini`.
+- **Random** is seed-stable (same seed → same pick).
+- Clothing list is garment-oriented; prefer color/material dropdowns for fabric and hue.
+
+## Master tips
+
+- `location_pool` limits what **Random** location can pick (home, beach, studio, …).
+- `camera_angle` / `shot_framing` / `composition` are optional; leave **None** if unused.
+- Flux negatives stay short; Pony negatives include low scores.
+
+## Install
+
+Clone into `ComfyUI/custom_nodes/` and restart ComfyUI:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator.git
+```
+
+
+## Lewd / versatility controls
+
+All default to **None** (no effect). Stack them for stronger results.
+
+### On Female / Male Subject
+
+| Control | What it does |
+|---------|----------------|
+| **intensity** | `sfw` → `suggestive` → `sexy` → `explicit` → `extreme` mood language |
+| **clothing_state** | fully clothed, partially undressed, pulled aside, soaked, nude, … |
+| **lewd_focus** | breasts / ass / thighs / cameltoe / sweaty / afterglow / presenting, … |
+| **arousal** | flushed, heavy breathing, very aroused, afterglow, … |
+| **skin_sheen** | light sweat, oil, wet skin, rain-soaked, … |
+| **genital_visibility** | covered → cameltoe → exposed → spread |
+| **viewer_relation** | looking at viewer, presenting, caught, POV, … |
+| **tease_action** | biting lip, arching back, hand between thighs, clothed teasing, … |
+
+### On Master
+
+| Control | What it does |
+|---------|----------------|
+| **scenario_preset** | One-click scene mood (bedroom morning after, shower steam, office after hours, mirror selfie lewd, …). Can fill location/lighting when set to Random. |
+| **scene_intensity** | Extra atmosphere phrases at scene level (`sexy`, `explicit`, …) |
+
+### Example stack (Flux)
+
+Subject: intensity=`explicit`, clothing_state=`partially undressed`, lewd_focus=`breasts focus`, arousal=`flushed with arousal`, viewer_relation=`seductive eye contact`  
+Master: scenario=`bedroom morning after`, scene_intensity=`sexy`
+
+Produces coherent erotic prose without hand-writing tags.
+
+## Author & Credits
+
+- **Author:** DutchProcrastinator ([GitHub](https://github.com/DutchProcrastinator))
+- **Repository:** [comfyui-realistic-prompt-generator](https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator)
+- **Built upon:** [Cyber-Realistic-Pony-Prompt-Generator](https://github.com/singulainthony/Cyber-Realistic-Pony-Prompt-Generator) by [singulainthony](https://github.com/singulainthony)

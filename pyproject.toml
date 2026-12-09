@@ -1,0 +1,16 @@
+[project]
+name = "comfyui-realistic-prompt-generator"
+version = "1.0.0"
+description = "ComfyUI custom nodes for building natural-language Flux and tag-based Pony prompts. Built upon Cyber-Realistic-Pony-Prompt-Generator by singulainthony."
+readme = "README.md"
+authors = [
+    { name = "DutchProcrastinator" }
+]
+
+[project.urls]
+Homepage = "https://github.com/DutchProcrastinator"
+Repository = "https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator"
+"Original Project" = "https://github.com/singulainthony/Cyber-Realistic-Pony-Prompt-Generator"
+
+[tool.comfy]
+DisplayName = "ComfyUI Realistic Prompt Generator"
