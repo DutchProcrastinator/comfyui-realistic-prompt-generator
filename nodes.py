@@ -2222,17 +2222,52 @@ for _loc in TEST_LOCATIONS:
         _seen_locs.add(_key)
 del _seen_locs
 
-def _ensure_random_none(lst):
-    """Guarantee Random and None are the first two entries."""
-    rest = [x for x in lst if x not in ("Random", "None")]
-    return ["Random", "None"] + rest
+def _order_dropdown(lst, header=("None", "Random"), sort_alpha=True, pin_first=()):
+    """Normalize header entries, deduplicate (case-insensitive), and sort logically."""
+    header_set = set(header) | {"Random", "None"}
+    body = []
+    seen = set()
+    for x in lst:
+        if x in header_set:
+            continue
+        k = str(x).strip().lower()
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        body.append(x)
+    pinned = []
+    pin_low = {p.lower() for p in pin_first}
+    if pin_low:
+        for p in pin_first:
+            for item in body:
+                if item.lower() == p.lower():
+                    pinned.append(item)
+                    break
+        body = [x for x in body if x.lower() not in pin_low]
+    if sort_alpha:
+        body.sort(key=lambda x: str(x).lower())
+    return list(header) + pinned + body
+
+
+def _order_acts_dropdown(lst):
+    """Order sex-act / position dropdowns: None, Random, short tags (A-Z), detailed prose (A-Z)."""
+    clean = _order_dropdown(lst, header=("None", "Random"), sort_alpha=False)
+    head, body = clean[:2], clean[2:]
+    short = sorted([x for x in body if len(x) <= 35], key=lambda x: x.lower())
+    detailed = sorted([x for x in body if len(x) > 35], key=lambda x: x.lower())
+    return head + short + detailed
+
+
+def _ensure_random_none(lst, sort_alpha=True, pin_first=()):
+    """Guarantee None and Random are the first two entries, with logical ordering."""
+    return _order_dropdown(lst, header=("None", "Random"), sort_alpha=sort_alpha, pin_first=pin_first)
 
 TEST_BODY_TYPES = _ensure_random_none(ALL_BODY_TYPES)
 TEST_HAIR_COLORS = _ensure_random_none(HAIR_COLORS)
 TEST_HAIR_STYLES = _ensure_random_none(ALL_HAIRSTYLES)
 TEST_EYE_COLORS = _ensure_random_none(EYE_COLORS)
 TEST_SKIN = _ensure_random_none(SKIN_TYPES)
-TEST_BREAST_SIZES = _ensure_random_none(BREAST_SIZES)
+TEST_BREAST_SIZES = _ensure_random_none(BREAST_SIZES, sort_alpha=False)
 TEST_BREAST_SHAPES = _ensure_random_none(BREAST_SHAPES)
 TEST_NIPPLES = _ensure_random_none(NIPPLES)
 TEST_EXPRESSIONS = _ensure_random_none(EXPRESSIONS)
@@ -2275,42 +2310,44 @@ INTENSITY_LEVELS = [
 
 
 CLOTHING_FIT = [
-    "Random", "None",
-    "perfect fit",
+    "None", "Random",
+    # tightest → loosest
     "too small",
-    "small",
+    "barely fitting",
+    "stretched tight",
     "too tight",
     "tight",
     "form-fitting",
-    "too big",
-    "oversized",
-    "too loose",
-    "loose",
-    "baggy",
-    "stretched tight",
-    "barely fitting",
     "snug",
+    "perfect fit",
+    "small",
+    "loose",
+    "too loose",
+    "baggy",
+    "oversized",
+    "too big",
 ]
 
 CLOTHING_STATES = [
-    "Random", "None",
+    "None", "Random",
+    # fully clothed → nude
     "fully clothed",
     "slightly disheveled",
     "partially undressed",
     "clothes pulled aside",
-    "breasts out",
-    "pants pulled down",
     "skirt hiked up",
+    "pants pulled down",
+    "breasts out",
+    "half-dressed",
     "underwear only",
     "lingerie only",
+    "clothes around ankles",
     "soaked clothes",
     "see-through wet clothes",
     "torn clothes",
-    "clothes around ankles",
-    "half-dressed",
-    "nude",
     "topless",
     "bottomless",
+    "nude",
 ]
 
 LEWD_FOCUS = [
@@ -2573,6 +2610,69 @@ SCENARIO_HINTS = {
     "balcony at night": ("apartment balcony at night", "city lights", "exposed night air"),
 }
 
+# --- NORMALIZE & SORT DROPDOWN LISTS ---
+# Natural progressions keep scale order; catalog lists sort A-Z after consistent headers.
+ETHNICITIES = _order_dropdown(ETHNICITIES, header=("Random", "None"), sort_alpha=True)
+SKIN_TYPES = _order_dropdown(SKIN_TYPES)
+HAIR_COLORS = _order_dropdown(HAIR_COLORS)
+HAIR_LENGTHS = _order_dropdown(HAIR_LENGTHS, sort_alpha=False)
+ALL_HAIRSTYLES = _order_dropdown(ALL_HAIRSTYLES)
+MALE_HAIRSTYLES = _order_dropdown(MALE_HAIRSTYLES)
+EYE_COLORS = _order_dropdown(EYE_COLORS)
+FACE_SHAPES = _order_dropdown(FACE_SHAPES)
+EXPRESSIONS = _order_dropdown(EXPRESSIONS)
+ALL_BODY_TYPES = _order_dropdown(ALL_BODY_TYPES)
+FEMALE_BODY_TYPES = _order_dropdown(FEMALE_BODY_TYPES)
+MALE_BODY_TYPES = _order_dropdown(MALE_BODY_TYPES)
+BREAST_SIZES = _order_dropdown(BREAST_SIZES, sort_alpha=False)
+BREAST_SHAPES = _order_dropdown(BREAST_SHAPES)
+NIPPLES = _order_dropdown(NIPPLES)
+LEG_FEATURES = _order_dropdown(LEG_FEATURES)
+BUTT_FEATURES = _order_dropdown(BUTT_FEATURES)
+PUBIC_HAIR = _order_dropdown(PUBIC_HAIR)
+COLORS = _order_dropdown(COLORS)
+MATERIALS = _order_dropdown(MATERIALS)
+TEST_MATERIALS = MATERIALS
+CLOTHING = _order_dropdown(CLOTHING, pin_first=("nude", "completely naked"))
+TEST_CLOTHING = _order_dropdown(TEST_CLOTHING, pin_first=("nude", "completely naked"))
+HEADWEAR = _order_dropdown(HEADWEAR)
+FOOTWEAR = _order_dropdown(FOOTWEAR)
+ACCESSORIES = _order_dropdown(ACCESSORIES)
+ALL_POSES = _order_dropdown(ALL_POSES)
+TEST_POSES = _order_dropdown(TEST_POSES)
+CUM_OPTIONS = _order_dropdown(CUM_OPTIONS)
+SOLO_NSFW = _order_dropdown(SOLO_NSFW)
+INTENSITY_LEVELS = _order_dropdown(INTENSITY_LEVELS, sort_alpha=False)
+AROUSAL_STATES = _order_dropdown(AROUSAL_STATES, sort_alpha=False)
+GENITAL_VISIBILITY = _order_dropdown(GENITAL_VISIBILITY, sort_alpha=False)
+LEWD_FOCUS = _order_dropdown(LEWD_FOCUS)
+SKIN_SHEEN = _order_dropdown(SKIN_SHEEN)
+VIEWER_RELATION = _order_dropdown(VIEWER_RELATION)
+TEASE_ACTIONS = _order_dropdown(TEASE_ACTIONS)
+SCENARIO_PRESETS = _order_dropdown(SCENARIO_PRESETS)
+
+LOCATIONS = _order_dropdown(LOCATIONS, header=("Random", "None"), sort_alpha=True)
+LOCATION_POOL_OPTIONS = ["all", "indoor", "nature", "outdoor", "urban"]
+LIGHTING = _order_dropdown(LIGHTING, header=("Random", "None"), sort_alpha=True)
+CAMERAS = _order_dropdown(CAMERAS, header=("Random", "None"), sort_alpha=True)
+CAMERA_ANGLES = _order_dropdown(CAMERA_ANGLES)
+COMPOSITIONS = _order_dropdown(COMPOSITIONS)
+SHOT_FRAMING = [
+    "None", "Random",
+    "extreme close-up", "close-up", "headshot", "portrait",
+    "medium close-up", "upper body", "medium shot", "cowboy shot",
+    "full body", "wide shot", "extreme wide shot",
+    "lower body", "hands focus", "feet focus", "detail shot",
+]
+
+SEX_ACTS_SOLO = _order_acts_dropdown(SEX_ACTS_SOLO)
+SEX_ACTS_STRAIGHT = _order_acts_dropdown(SEX_ACTS_STRAIGHT)
+SEX_ACTS_LESBIAN = _order_acts_dropdown(SEX_ACTS_LESBIAN)
+SEX_ACTS_GAY = _order_acts_dropdown(SEX_ACTS_GAY)
+SEX_ACTS_THREESOME = _order_acts_dropdown(SEX_ACTS_THREESOME)
+SEX_ACTS_FOURSOME = _order_acts_dropdown(SEX_ACTS_FOURSOME)
+SEX_POSITIONS = _order_acts_dropdown(SEX_POSITIONS)
+
 
 
 
@@ -2649,11 +2749,15 @@ class CR_Pony_Subject:
         return {
             "required": {
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
                 "gender": (GENDERS, {"default": "female"}),
                 "age": (AGES, {"default": "25"}),
                 "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
                 "body_type": (ALL_BODY_TYPES, {"default": "slim body"}),
                 "skin_texture": (SKIN_TYPES, {"default": "pale skin"}),
+                "breast_size": (BREAST_SIZES, {"default": "medium breasts"}),
+                "breast_shape": (BREAST_SHAPES, {"default": "natural breasts"}),
+                "nipples": (NIPPLES, {"default": "None"}),
                 "hair_color": (HAIR_COLORS, {"default": "platinum blonde"}),
                 "hair_style": (ALL_HAIRSTYLES, {"default": "messy bun"}),
                 "eye_color": (EYE_COLORS, {"default": "blue eyes"}),
@@ -2662,23 +2766,20 @@ class CR_Pony_Subject:
                 "headwear": (HEADWEAR, {"default": "None"}),
                 "shoes": (FOOTWEAR, {"default": "None"}),
                 "accessories": (ACCESSORIES, {"default": "None"}),
-                "pose": (ALL_POSES, {"default": "standing elegantly"}),
-                "breast_size": (BREAST_SIZES, {"default": "medium breasts"}),
-                "breast_shape": (BREAST_SHAPES, {"default": "natural breasts"}),
-                "nipples": (NIPPLES, {"default": "None"}),
+                "pose": (ALL_POSES, {"default": "None"}),
             },
             "optional": {
-                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
-                "leg_feature": (LEG_FEATURES, {"default": "None"}),
-                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
-                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
                 "face_shape": (FACE_SHAPES, {"default": "None"}),
                 "expression": (EXPRESSIONS, {"default": "None"}),
                 "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
-                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
-                "cum": (CUM_OPTIONS, {"default": "None"}),
-                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
                 "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
+                "cum": (CUM_OPTIONS, {"default": "None"}),
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
             }
         }
 
@@ -3120,47 +3221,59 @@ class CR_Pony_Subject_Female:
     def INPUT_TYPES(s):
         return {
             "required": {
+                # Core
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
+                # Identity
                 "age": (AGES, {"default": "25"}),
                 "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
+                # Body & Anatomy
                 "body_type": (TEST_BODY_TYPES, {"default": "None"}),
                 "skin_texture": (TEST_SKIN, {"default": "None"}),
+                "breast_size": (TEST_BREAST_SIZES, {"default": "None"}),
+                "breast_shape": (TEST_BREAST_SHAPES, {"default": "None"}),
+                "nipples": (TEST_NIPPLES, {"default": "None"}),
+                # Hair & Eyes
                 "hair_color": (TEST_HAIR_COLORS, {"default": "None"}),
                 "hair_style": (TEST_HAIR_STYLES, {"default": "None"}),
                 "eye_color": (TEST_EYE_COLORS, {"default": "None"}),
+                # Outfit
                 "clothing": (TEST_CLOTHING, {"default": "None"}),
                 "clothing_color": (TEST_COLORS, {"default": "None"}),
                 "material": (MATERIALS, {"default": "None"}),
                 "headwear": (TEST_HEADWEAR, {"default": "None"}),
                 "shoes": (TEST_FOOTWEAR, {"default": "None"}),
                 "accessories": (TEST_ACCESSORIES, {"default": "None"}),
+                # Pose
                 "pose": (TEST_POSES, {"default": "None"}),
-                "breast_size": (TEST_BREAST_SIZES, {"default": "None"}),
-                "breast_shape": (TEST_BREAST_SHAPES, {"default": "None"}),
-                "nipples": (TEST_NIPPLES, {"default": "None"}),
             },
             "optional": {
-                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
-                "leg_feature": (LEG_FEATURES, {"default": "None"}),
-                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
-                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                # Face & Hair details
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
                 "face_shape": (FACE_SHAPES, {"default": "None"}),
                 "expression": (TEST_EXPRESSIONS, {"default": "None"}),
                 "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
-                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
-                "cum": (TEST_CUM, {"default": "None"}),
-                "solo_nsfw": (TEST_SOLO_NSFW, {"default": "None"}),
-                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
-                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
-                "prompt_style": (["flux", "pony"], {"default": "flux"}),
-                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
-                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
-                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
-                "arousal": (AROUSAL_STATES, {"default": "None"}),
+                # Body & Skin details
                 "skin_sheen": (SKIN_SHEEN, {"default": "None"}),
-                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                # Outfit details
+                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
+                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
+                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+                # Mood & Interaction
+                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "arousal": (AROUSAL_STATES, {"default": "None"}),
                 "viewer_relation": (VIEWER_RELATION, {"default": "None"}),
                 "tease_action": (TEASE_ACTIONS, {"default": "None"}),
+                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
+                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                # NSFW Actions
+                "solo_nsfw": (TEST_SOLO_NSFW, {"default": "None"}),
+                "cum": (TEST_CUM, {"default": "None"}),
+                # Custom
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
             }
         }
 
@@ -3212,44 +3325,56 @@ class CR_Pony_Subject_Male:
     def INPUT_TYPES(s):
         return {
             "required": {
+                # Core
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "prompt_style": (["flux", "pony"], {"default": "flux"}),
+                # Identity
                 "age": (AGES, {"default": "25"}),
                 "ethnicity": (ETHNICITIES, {"default": "Caucasian"}),
-                "body_type": (["Random", "None"] + [x for x in MALE_BODY_TYPES if x not in ("Random", "None")], {"default": "None"}),
+                # Body & Skin
+                "body_type": (MALE_BODY_TYPES, {"default": "None"}),
                 "skin_texture": (SKIN_TYPES, {"default": "None"}),
+                # Hair & Eyes
                 "hair_color": (HAIR_COLORS, {"default": "None"}),
                 "hair_style": (MALE_HAIRSTYLES, {"default": "None"}),
                 "eye_color": (EYE_COLORS, {"default": "None"}),
+                # Outfit
                 "clothing": (CLOTHING, {"default": "None"}),
                 "clothing_color": (COLORS, {"default": "None"}),
                 "material": (MATERIALS, {"default": "None"}),
                 "headwear": (HEADWEAR, {"default": "None"}),
                 "shoes": (FOOTWEAR, {"default": "None"}),
                 "accessories": (ACCESSORIES, {"default": "None"}),
+                # Pose
                 "pose": (ALL_POSES, {"default": "None"}),
             },
             "optional": {
-                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
-                "leg_feature": (LEG_FEATURES, {"default": "None"}),
-                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
-                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                # Face & Hair details
+                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
                 "face_shape": (FACE_SHAPES, {"default": "None"}),
                 "expression": (EXPRESSIONS, {"default": "None"}),
                 "expression_mode": (["any", "positive only", "negative only"], {"default": "any"}),
-                "hair_length": (HAIR_LENGTHS, {"default": "None"}),
-                "cum": (CUM_OPTIONS, {"default": "None"}),
-                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
-                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
-                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
-                "prompt_style": (["flux", "pony"], {"default": "flux"}),
-                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
-                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
-                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
-                "arousal": (AROUSAL_STATES, {"default": "None"}),
+                # Body & Skin details
                 "skin_sheen": (SKIN_SHEEN, {"default": "None"}),
-                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                "leg_feature": (LEG_FEATURES, {"default": "None"}),
+                "butt_feature": (BUTT_FEATURES, {"default": "None"}),
+                "pubic_hair": (PUBIC_HAIR, {"default": "None"}),
+                # Outfit details
+                "clothing_state": (CLOTHING_STATES, {"default": "None"}),
+                "clothing_fit": (CLOTHING_FIT, {"default": "None"}),
+                "extra_clothing_tags": ("STRING", {"multiline": True, "default": ""}),
+                # Mood & Interaction
+                "intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "arousal": (AROUSAL_STATES, {"default": "None"}),
                 "viewer_relation": (VIEWER_RELATION, {"default": "None"}),
                 "tease_action": (TEASE_ACTIONS, {"default": "None"}),
+                "lewd_focus": (LEWD_FOCUS, {"default": "None"}),
+                "genital_visibility": (GENITAL_VISIBILITY, {"default": "None"}),
+                # NSFW Actions
+                "solo_nsfw": (SOLO_NSFW, {"default": "None"}),
+                "cum": (CUM_OPTIONS, {"default": "None"}),
+                # Custom
+                "custom_tags": ("STRING", {"multiline": True, "default": ""}),
             }
         }
 
@@ -3608,6 +3733,16 @@ for _sc_flux_list, _sc_pony_list in _SCENARIOS_PONY_MAP_PARTS:
     _sc_items = [x for x in _sc_flux_list if x not in ("Random", "None")]
     for _fx, _pn in zip(_sc_items, _sc_pony_list):
         SCENARIOS_PONY[_fx] = _pn
+
+# Consistent (None, Random, ...) headers while preserving logical theme grouping
+SCENARIOS_SOLO = _order_dropdown(SCENARIOS_SOLO, sort_alpha=False)
+SCENARIOS_SOLO_TOYS = _order_dropdown(SCENARIOS_SOLO_TOYS, sort_alpha=False)
+SCENARIOS_STRAIGHT = _order_dropdown(SCENARIOS_STRAIGHT, sort_alpha=False)
+SCENARIOS_LESBIAN = _order_dropdown(SCENARIOS_LESBIAN, sort_alpha=False)
+SCENARIOS_LESBIAN_TOYS = _order_dropdown(SCENARIOS_LESBIAN_TOYS, sort_alpha=False)
+SCENARIOS_GAY = _order_dropdown(SCENARIOS_GAY, sort_alpha=False)
+SCENARIOS_THREESOME = _order_dropdown(SCENARIOS_THREESOME, sort_alpha=False)
+SCENARIOS_FOURSOME = _order_dropdown(SCENARIOS_FOURSOME, sort_alpha=False)
 
 
 
@@ -4554,13 +4689,22 @@ class CR_Pony_Master:
                 "use_break": ("BOOLEAN", {"default": False}),
             },
             "optional": {
-                "sex_act_lesbian": (SEX_ACTS_LESBIAN, {"default": "None"}),
-                "sex_act_gay": (SEX_ACTS_GAY, {"default": "None"}),
-                "sex_act_straight": (SEX_ACTS_STRAIGHT, {"default": "None"}),
-                "sex_act_threesome": (SEX_ACTS_THREESOME, {"default": "None"}),
-                "sex_act_foursome": (SEX_ACTS_FOURSOME, {"default": "None"}),
-                "sex_act_solo": (SEX_ACTS_SOLO, {"default": "None"}),
-                "sex_position": (SEX_POSITIONS, {"default": "None"}),
+                # Subjects (wired inputs)
+                "subject_1": ("STRING", {"forceInput": True}),
+                "subject_2": ("STRING", {"forceInput": True}),
+                "subject_3": ("STRING", {"forceInput": True}),
+                "subject_4": ("STRING", {"forceInput": True}),
+                # Style & Atmosphere
+                "style_preset": (["None", "photorealistic", "raw photo", "cinematic", "studio glamour"], {"default": "photorealistic"}),
+                "source_bias": (["None", "photorealistic", "anime style", "illustration"], {"default": "photorealistic"}),
+                "scenario_preset": (SCENARIO_PRESETS, {"default": "None"}),
+                "scene_intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                "location_pool": (LOCATION_POOL_OPTIONS, {"default": "all"}),
+                # Framing & Camera
+                "shot_framing": (SHOT_FRAMING, {"default": "None"}),
+                "camera_angle": (CAMERA_ANGLES, {"default": "None"}),
+                "composition": (COMPOSITIONS, {"default": "None"}),
+                # Detailed Scenarios (solo → couples → groups)
                 "scenario_solo": (SCENARIOS_SOLO, {"default": "None"}),
                 "scenario_solo_toys": (SCENARIOS_SOLO_TOYS, {"default": "None"}),
                 "scenario_straight": (SCENARIOS_STRAIGHT, {"default": "None"}),
@@ -4569,28 +4713,24 @@ class CR_Pony_Master:
                 "scenario_gay": (SCENARIOS_GAY, {"default": "None"}),
                 "scenario_threesome": (SCENARIOS_THREESOME, {"default": "None"}),
                 "scenario_foursome": (SCENARIOS_FOURSOME, {"default": "None"}),
-                "source_bias": (["None", "photorealistic", "anime style", "illustration"], {"default": "photorealistic"}),
-                "style_preset": (["None", "photorealistic", "cinematic", "studio glamour", "raw photo"], {"default": "photorealistic"}),
-                "location_pool": (LOCATION_POOL_OPTIONS, {"default": "all"}),
-                "camera_angle": (CAMERA_ANGLES, {"default": "None"}),
-                "shot_framing": (SHOT_FRAMING, {"default": "None"}),
-                "composition": (COMPOSITIONS, {"default": "None"}),
-                "scenario_preset": (SCENARIO_PRESETS, {"default": "None"}),
-                "scene_intensity": (INTENSITY_LEVELS, {"default": "None"}),
+                # Short Acts & Positions (same solo → couples → groups order)
+                "sex_act_solo": (SEX_ACTS_SOLO, {"default": "None"}),
+                "sex_act_straight": (SEX_ACTS_STRAIGHT, {"default": "None"}),
+                "sex_act_lesbian": (SEX_ACTS_LESBIAN, {"default": "None"}),
+                "sex_act_gay": (SEX_ACTS_GAY, {"default": "None"}),
+                "sex_act_threesome": (SEX_ACTS_THREESOME, {"default": "None"}),
+                "sex_act_foursome": (SEX_ACTS_FOURSOME, {"default": "None"}),
+                "sex_position": (SEX_POSITIONS, {"default": "None"}),
+                # Reference Images (Flux)
+                # subject_N_random: None | Random | thin | fit | chubby | obese
+                "subject_1_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
+                "subject_2_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
                 "use_image_1": ("BOOLEAN", {"default": False}),
                 "use_image_2": ("BOOLEAN", {"default": False}),
                 "use_image_3": ("BOOLEAN", {"default": False}),
-                # Body-category random subject: None | Random | thin | fit | chubby | obese
-                # Random picks a category; specific value forces that sub-folder under random_girl/ / random_man/
-                # and overwrites body_type + breast_size on the subject text.
-                "subject_1_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
-                "subject_2_random": (BODY_CATEGORY_OPTIONS, {"default": "None"}),
                 "keep_face_hair": ("BOOLEAN", {"default": True}),
                 "facial_reference": (["None", "Random", "facial", "cum in mouth", "cum on tongue", "bukkake"], {"default": "None"}),
-                "subject_1": ("STRING", {"forceInput": True}),
-                "subject_2": ("STRING", {"forceInput": True}),
-                "subject_3": ("STRING", {"forceInput": True}),
-                "subject_4": ("STRING", {"forceInput": True}),
+                # Extra
                 "extra_text": ("STRING", {"multiline": True, "default": "", "dynamicPrompts": False}),
             }
         }
