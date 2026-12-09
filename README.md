@@ -52,6 +52,18 @@ Match subject `prompt_style` to the master for best results (Flux subjects + Flu
 - `camera_angle` / `shot_framing` / `composition` are optional; leave **None** if unused.
 - Flux negatives stay short; Pony negatives include low scores.
 
+## Add your own reference images
+
+Reference images are optional and are not included in this repository. You can add your own images locally under the node's `images/` directory, using a subfolder for the reference type. For example:
+
+```text
+ComfyUI/custom_nodes/comfyui-realistic-prompt-generator/images/
+├── random_girl/fit/
+└── vibrator/
+```
+
+The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). The `images/` directory is ignored by Git, so your personal images stay on your machine and are not included when you push changes.
+
 ## Install
 
 Clone into `ComfyUI/custom_nodes/` and restart ComfyUI:
