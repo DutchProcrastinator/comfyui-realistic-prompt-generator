@@ -62,7 +62,7 @@ ComfyUI/custom_nodes/comfyui-realistic-prompt-generator/images/
 └── vibrator/
 ```
 
-The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). The `images/` directory is ignored by Git, so your personal images stay on your machine and are not included when you push changes.
+The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). Placeholder files keep the reference folders in this repository; image files themselves are ignored by Git, so your personal images stay on your machine and are not included when you push changes.
 
 ## Install
 
