@@ -4572,14 +4572,6 @@ class CR_Pony_Master:
 
         # ===== PONY MODE =====
         if style == "pony":
-            tags = ["score_9", "score_8_up", "score_7_up", "score_6_up", "score_5_up", "score_4_up"]
-            if source_bias == "anime style":
-                tags += ["source_anime"]
-            else:
-                tags += ["source_pony"]
-            if r_acts or r_pos:
-                tags.append("rating_explicit")
-
             si = scene_intensity
             if not si or str(si) in ("None", "none", ""):
                 si = ""
@@ -4588,6 +4580,15 @@ class CR_Pony_Master:
                 si = get_smart_random(["Random"] + pool, seed + 40) or ""
                 if si in ("Random", "None"):
                     si = ""
+
+            tags = ["score_9", "score_8_up", "score_7_up"]
+            if source_bias == "anime style":
+                tags += ["source_anime"]
+            else:
+                tags += ["source_pony"]
+            if si != "sfw":
+                tags += ["rating_lewd", "rating_explicit"]
+
             if si and si in INTENSITY_PONY:
                 tags.extend(INTENSITY_PONY[si])
             if scenario and scenario not in ("None", ""):
@@ -4638,7 +4639,7 @@ class CR_Pony_Master:
             positive = ", ".join(str(t).strip() for t in tags if t and str(t).strip())
             if extra_text and str(extra_text).strip():
                 positive += ", " + str(extra_text).strip()
-            neg = "score_6, score_5, score_4, ugly, deformed, bad anatomy, bad hands, extra limbs, extra arms, extra legs, missing limbs, fused limbs, mutated hands, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, blurry, low quality, watermark, text"
+            neg = "score_6_up, score_5_up, score_4_up, score_6, score_5, score_4, ugly, deformed, bad anatomy, bad hands, extra limbs, extra arms, extra legs, missing limbs, fused limbs, mutated hands, extra fingers, missing fingers, fused fingers, too many fingers, malformed hands, blurry, low quality, watermark, text"
             # Pony is text-only: no reference images, no toy/facial image slots, no "use image N" lines.
             # Body-category text overrides still applied earlier; image loading is Flux-only.
             blank = _blank_image_tensor()

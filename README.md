@@ -27,7 +27,7 @@ Photorealistic photograph of a 25-year-old Japanese woman with a curvy body, bla
 Score tags + compact subject tags:
 
 ```text
-score_9, score_8_up, score_7_up, score_6_up, score_5_up, score_4_up, source_pony, rating_explicit, 1girl, 25 years old, Japanese, black wavy hair, curvy body, brown eyes, large breasts, perky breasts, gentle smile, red silk bikini, sitting on a bed, cozy bedroom, soft lighting, 85mm
+score_9, score_8_up, score_7_up, source_pony, rating_lewd, rating_explicit, 1girl, 25 years old, Japanese, black wavy hair, curvy body, brown eyes, large breasts, perky breasts, gentle smile, red silk bikini, sitting on a bed, cozy bedroom, soft lighting, 85mm
 ```
 
 Match subject `prompt_style` to the master for best results (Flux subjects + Flux master, or Pony + Pony).
