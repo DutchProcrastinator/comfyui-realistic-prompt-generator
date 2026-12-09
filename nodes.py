@@ -3210,175 +3210,176 @@ class CR_Pony_Subject_Male:
 
 
 # --- FLUX-DETAILED SEX / TOY SCENARIOS ---
-# Every entry is a full spatial still-frame: orientation, contact, limb ownership.
-# Dropdown value is injected into the prompt as-is.
+# Every entry is plain photographic English: visible geometry, clear camera line of sight,
+# explicit limb placement, no clinical jargon, no "or" choices, and no negations.
+# Dropdown value is injected into the prompt with its leading subject prefix trimmed when subjects are wired.
 
 
 SCENARIOS_SOLO = [
     "Random", "None",
     # self-touch (no toys)
-    "a woman lying supine on a bed with her entire back and shoulders flat against the mattress, knees bent upward and fallen open to each side, left hand between her thighs with two fingers pressed against her vulva, right arm relaxed on the sheet beside her hip, head resting on a pillow with her chin slightly tilted up",
-    "a woman seated on the edge of a bed with both bare feet on the floor, knees open about shoulder width, torso leaned back on her right palm, left hand reaching down between her thighs with fingers rubbing her clitoris in small circles, shoulders dropped, eyes looking down at her hand",
-    "a woman on a bed on her hands and knees, wrists under her shoulders, knees under her hips, spine arched so her lower back dips and her hips sit higher than her head, right hand reaching back between her thighs from behind to touch herself, face turned over her left shoulder toward the camera",
-    "a woman standing in a shower stall under a stream of water, left forearm braced horizontally on the wet tile wall at head height, right hand between her legs, feet planted shoulder-width on the shower floor, water running over her shoulders, collarbones, and down her back",
-    "a woman lying prone on a bed with a pillow under her hips so her pelvis is elevated, chest and one cheek against the mattress, both arms bent near her head, one hand slipped underneath her body between the pillow and her pelvis to touch herself",
-    "a woman sitting deep in an armchair with her knees open over the arm supports, right hand between her thighs rubbing her clitoris, left hand gripping the armrest, shoulder blades pressed into the chair back, thighs tense",
+    "a woman lying flat on her back on a bed with her shoulders resting on the mattress, knees bent up and fallen wide open, left hand between her thighs with two fingers touching her pussy, right arm resting on the sheet beside her hip, head on a pillow with her chin slightly tilted up, viewed from a low front angle between her open legs",
+    "a woman sitting on the edge of a bed with both bare feet on the floor and knees open wide, torso leaned back and supported on her right palm, left hand reaching between her thighs with fingers rubbing her clitoris, shoulders relaxed, eyes looking down at her hand, viewed from a front three-quarter angle",
+    "a woman on a bed on her hands and knees with wrists under her shoulders and knees under her hips, lower back arched deep so her hips sit high, right hand reaching back between her thighs from behind to finger her pussy, head turned over her left shoulder toward the camera, viewed from a low rear three-quarter angle",
+    "a woman standing in a shower stall under running water, left forearm braced horizontally against the wet tile wall at head height, right hand between her legs rubbing her pussy, bare feet planted shoulder-width on the wet floor, water streaming over her shoulders, collarbones, and down her back",
+    "a woman lying face down on her stomach on a bed with a pillow tucked under her hips lifting her pelvis, chest and one cheek resting on the mattress, left arm bent near her head, right hand slipped underneath between the pillow and her hips to touch her pussy, viewed from a low side angle",
+    "a woman sitting deep in an armchair with her knees spread wide over the padded armrests, right hand between her thighs rubbing her clitoris, left hand gripping the armrest, shoulder blades pressed into the chair back, viewed from a front angle facing her open thighs",
     # glass / mirror / furniture (no toys)
-    "a woman inside a shower stall pressed tightly chest-first against the wet glass door, both breasts flattened and spread against the transparent glass, palms at shoulder height on the glass, cheek turned sideways, water running down her back, her body clearly visible through the glass from the outside",
-    "a woman standing in a shower pressed side-on to the glass, her right breast and right hip compressed against the wet transparent surface, right forearm on the glass, left hand on the faucet wall, water streaming over her",
-    "a woman bent forward in a shower with both breasts and both forearms smashed against the wet glass, hips pushed backward away from the glass, feet planted, water cascading over her lower back and thighs",
-    "a woman standing sideways to a full-length mirror, left hand flat on the glass, right hand between her thighs, head turned to watch her own reflection, weight on her left leg",
-    "a woman pressed chest-first against a full-length bedroom mirror, breasts flattened on the cold glass, both hands high on the mirror surface, one cheek against the glass, bare feet together on the floor",
-    "a woman bent forward over a bathroom sink, both hands gripping the left and right edges of the basin, elbows soft, back arched, looking up into the mirror above the sink, weight on the balls of her feet, hips a hand-span back from the cabinet",
-    "a woman sitting on a kitchen counter top with both knees open about shoulder width, heels gently bumping the cupboard doors below, both hands planted behind her on the counter surface so her chest lifts, feet dangling above the floor, spine long, looking toward the room",
-    "a woman straddling the padded armrest of a sofa, left foot on the floor, right knee on the seat cushion, both hands on the sofa back for balance, torso angled slightly forward",
-    "a woman seated on the closed lid of a washing machine mid-cycle, inner thighs pressed to the vibrating metal lid, both hands on her knees, torso upright, feet hanging above the floor, shoulders relaxed as the machine shakes under her",
-    "a woman lying supine at the edge of a bed with her hips at the mattress edge, knees bent and drawn toward her shoulders, both hands holding the backs of her thighs to keep herself open toward the camera, shoulders still on the mattress",
-    "a woman kneeling then folding forward so her chest and one cheek rest on the mattress, hips high, both hands reaching back to spread her buttocks, eyes toward the camera over her shoulder",
-    "a woman lying on a dark towel on the floor, skin glossy with oil, left arm above her head, right hand between her thighs, light reflecting off her breasts, stomach, and thighs",
-    "a woman standing on a bath mat just out of the shower, skin still beaded with water, a towel hooked loosely over her shoulders and open at the front, hair wet against her neck",
-    "a woman at a desk in an office chair rolled half a meter back, skirt bunched at her hips, right hand under the skirt between her thighs, left hand resting on the desk near a keyboard",
-    "a woman in a car driver's seat with the seat slightly reclined, jeans unbuttoned and opened, right hand inside her underwear, left hand on her thigh, doors closed, daylight through the windows",
+    "a woman inside a shower stall pressed tightly chest-first against the wet clear glass door, both breasts flattened against the glass, palms flat at shoulder height on the glass, cheek turned sideways, water streaming down her back, photographed from outside the glass looking in",
+    "a woman standing inside a shower stall pressed side-on against the wet clear glass wall, her right breast and right hip flattened against the transparent glass, right forearm braced on the glass, left hand on the tile wall, water running over her skin, photographed through the glass",
+    "a woman bent forward inside a shower stall with both breasts and forearms pressed flat against the wet clear glass door, hips pushed back away from the glass, feet planted wide, water cascading over her lower back and thighs, photographed from outside the glass",
+    "a woman standing sideways in front of a full-length mirror, left palm flat against the glass, right hand between her thighs touching her pussy, head turned to watch her reflection in the mirror, weight shifted onto her left leg",
+    "a woman pressed chest-first against a full-length bedroom mirror, both breasts flattened against the glass, both palms high on the mirror surface, one cheek resting against the glass, bare feet together on the floor, her front clearly visible in the reflection",
+    "a woman bent forward over a bathroom sink, both hands gripping the left and right edges of the basin, elbows slightly bent, lower back arched deep, hips pushed back from the cabinet, looking up into the mirror above the sink, viewed from a rear three-quarter angle",
+    "a woman sitting on a kitchen counter with her knees spread wide, heels resting against the cupboard doors below, both hands planted behind her on the counter lifting her chest, feet off the floor, looking toward the camera",
+    "a woman straddling the padded armrest of a sofa, left foot planted on the floor, right knee resting on the seat cushion, both hands braced on the sofa back for balance, torso leaned slightly forward",
+    "a woman sitting on top of a running washing machine, inner thighs pressed tight against the flat metal lid, both hands resting on her knees, torso upright, bare feet dangling above the floor, viewed from the front",
+    "a woman lying flat on her back at the edge of a bed with her hips right at the mattress edge, knees bent and pulled back toward her shoulders, both hands holding the backs of her thighs to spread herself wide open toward a low front-facing camera between her legs",
+    "a woman kneeling on a bed and folded forward so her chest and one cheek rest flat on the mattress, hips raised high, both hands reaching back to pull her buttocks wide apart, looking back over her shoulder toward a low rear camera",
+    "a woman lying flat on her back on a dark towel on the floor, entire body glossy with oil, left arm stretched above her head, right hand between her thighs touching her pussy, highlights gleaming across her breasts, stomach, and thighs",
+    "a woman standing on a bath mat right outside a shower, wet skin covered in water droplets, a white bath towel draped loosely over her shoulders and hanging wide open in front, wet hair clinging to her neck",
+    "a woman sitting in an office chair rolled back from a desk, skirt bunched up around her waist, right hand slipped underneath the skirt between her open thighs, left hand resting on the desk beside a keyboard, viewed from a front three-quarter angle",
+    "a woman sitting in a reclined car driver's seat, jeans unbuttoned and pulled open at the front, right hand slipped inside her underwear between her thighs, left hand resting on her outer thigh, doors closed, natural daylight coming through the car windows",
     # caught / spying
-    "a woman on a bed mid-self-touch, knees open, right hand between her legs, while a second person stands frozen in the half-open doorway with one hand still on the doorknob, both figures fully visible in the same frame with clear depth between bed and door",
-    "a narrow point-of-view as if through a keyhole or door crack: a woman on a bed centered in the bright opening, body language unaware of being watched, the dark curved edges of the door or keyhole framing her in the foreground, depth clear between the opening and the bed",
-    "a woman standing before a full-length mirror holding a phone out in one hand for a nude selfie, body angled to the glass, while the reflection of a second person has just appeared in the mirror over her shoulder, both figures readable in the glass",
-    "a woman on a bed on her hands and knees or kneeling, looking back over her shoulder toward the camera, panties pulled tightly between her pussy lips and wedged into her crotch, the fabric disappearing between her labia, hips angled toward the viewer",
+    "a woman on a bed mid-self-touch with her knees spread wide and right hand between her legs, while a second person stands in the half-open doorway behind her with one hand on the doorknob, deep focus showing both the woman on the bed in the foreground and the doorway behind her",
+    "a narrow voyeuristic view through a slightly cracked-open door: a woman on a bed centered in the bright gap, relaxed and unaware, dark vertical edges of the door and doorframe framing both sides of the foreground",
+    "a woman standing in front of a full-length mirror holding a phone in one hand taking a nude mirror selfie, body angled toward the glass, with a second person visible in the background of the mirror reflection standing in the doorway behind her",
+    "a woman kneeling upright on a bed looking back over her shoulder at the camera, panties pulled tightly up between her pussy lips and wedged deep into her cleft, hips angled back toward a low rear camera",
 ]
 
 SCENARIOS_SOLO_TOYS = [
     "Random", "None",
-    # dildo - vaginal (part-aware)
-    "a woman lying supine on a bed, knees drawn up toward her chest, holding a dildo by its base with her right hand while the tip and shaft are inserted into her vagina, roughly two-thirds of the shaft inside her body and the flared base visible between her thighs, left hand gripping the sheet",
-    "a woman kneeling upright on a mattress above a dildo fixed by its suction-cup base to the bed, lowering her hips so the tip enters her vagina first and the shaft slides in vertically, knees on either side of the toy, both hands resting on her own thighs, torso upright",
-    "a woman sitting on the edge of a bed, feet on the floor, guiding a dildo by the base with one hand as she inserts the tip into her vagina, leaning back on the other hand, knees open",
-    "a woman on her back with a dildo fully seated in her vagina, only the base remaining outside between her thighs, one hand holding the base so it cannot slip, knees open, head on a pillow",
-    # dildo - anal (part-aware)
-    "a woman on her hands and knees on a bed, knees spread, hips pushed back and up, inserting a dildo into her anus tip-first while holding the base with her right hand, most of the shaft inside her body and only the base visible between her buttocks, left forearm braced on the mattress",
-    "a woman sitting on the edge of a bed and lowering her weight onto a dildo that stands on its base on the mattress, the tip entering her anus first, the shaft rising into her body, the base flat on the sheet between her feet, both hands planted on the mattress behind her",
-    "a woman lying on her left side, left leg straight, right knee pulled toward her chest, holding a slim dildo by the base and inserting the tip into her anus from behind along the line of her body, right hand at the base near her buttocks",
+    # dildo - vaginal (visible geometry only, explicit camera line of sight)
+    "a woman lying flat on her back on a bed with her knees pulled toward her chest and spread wide, right hand gripping the flared base of a dildo inserted deep into her vagina so only the lower third of the shaft and the flared base are visible outside between her thighs, left hand gripping the bedsheet, viewed from a low front angle between her legs",
+    "a woman kneeling upright on a mattress straddling a suction-cup dildo stuck vertically to the bed, lowering her hips down onto it with most of the shaft inside her vagina and the base flat on the sheet between her knees, both hands resting on her thighs, torso upright, viewed from a low front angle",
+    "a woman sitting on the edge of a bed with both feet on the floor and knees spread wide, leaning back on her left palm while her right hand grips the base of a dildo partially inserted into her vagina, the exposed lower shaft and flared base clearly visible between her thighs, viewed from the front",
+    "a woman lying flat on her back on a bed with her head on a pillow and knees spread wide, a dildo pushed all the way into her vagina with only its flared base visible flush between her thighs, one hand holding the base steady in place, viewed from a low front angle between her legs",
+    # dildo - anal (visible geometry only, explicit camera line of sight)
+    "a woman on her hands and knees on a bed with her knees spread wide and hips raised high, left forearm braced on the mattress, right hand gripping the flared base of a dildo inserted deep into her anus so only the base and a small piece of shaft remain visible between her buttocks, viewed from a low rear three-quarter angle",
+    "a woman sitting on the edge of a bed lowering her hips down onto a vertical suction-cup dildo stuck flat on the mattress between her feet, the shaft entering her anus with the base pressed to the sheet, both hands planted behind her on the mattress, viewed from a low rear side angle",
+    "a woman lying on her left side on a bed with her bottom leg straight and right knee pulled up toward her chest, right hand reaching behind her buttocks gripping the base of a slim dildo inserted into her anus with only the base visible outside, viewed from a low rear angle",
     # vibrator
-    "a woman sitting deep in an armchair with her knees open, pressing the head of a vibrator against her clitoris while holding the handle in her right hand, left hand gripping the armrest, back arched, thighs tense",
-    "a woman lying supine on a bed with a vibrator, the vibrating head pressed to her clitoris and the handle held in her right hand resting on her lower stomach, knees open, mouth slightly open",
-    "a woman on her back holding a wand vibrator by the handle, pressing the large vibrating head firmly against her clitoris, knees drawn up, toes curled",
-    "a woman standing with one foot on a chair, skirt or dress pulled up, pressing the head of a vibrator against her vulva while the handle stays in her hand, other hand holding the fabric out of the way",
-    # vibrator + plug combo language still ok in toys list
-    "a woman on her back holding a wand vibrator by the handle with the head on her clitoris while a butt plug is seated in her anus with only the flared base visible between her buttocks, knees open",
+    "a woman sitting deep in an armchair with her knees spread wide, holding a vibrator by its handle in her right hand and pressing the rounded vibrating head firmly against her clitoris, left hand gripping the armrest, back arched, viewed from the front facing her open thighs",
+    "a woman lying flat on her back on a bed with her knees bent and open wide, holding a vibrator by its handle in her right hand resting on her lower belly while pressing its vibrating head firmly against her clitoris, mouth slightly open, viewed from a low front angle",
+    "a woman lying flat on her back on a bed with her knees drawn up and open, holding a large wand vibrator by its long handle and pressing the wide rounded head directly against her clitoris, toes curled, viewed from a low front angle between her legs",
+    "a woman standing with one bare foot resting up on a wooden chair, her skirt pulled up high around her waist with her left hand, right hand holding a vibrator by its handle and pressing the vibrating head directly against her pussy, viewed from a front three-quarter angle",
+    # vibrator + plug combo
+    "a woman lying flat on her back on a bed with her knees pulled back and spread wide, holding a wand vibrator by its handle with the rounded head pressed against her clitoris, while wearing a butt plug fully inserted in her anus with only its smooth flared base resting flush between her buttocks, viewed from a low front angle between her legs",
     # butt plug
-    "a woman lying supine with both knees pulled toward her shoulders and held by her hands, a butt plug seated fully in her anus so the tapered tip and bulb are inside and only the wide flared base is visible centered between her buttocks, pelvis tilted slightly up",
-    "a woman on her knees on a rug, torso upright, a butt plug seated in her anus with the flared base sitting flush between her cheeks, looking back over her right shoulder toward the camera, hands resting on her heels",
-    "a woman on her hands and knees, reaching back with one hand to press the flared base of a butt plug so the tip and bulb stay seated in her anus, hips high, face toward the mattress",
+    "a woman lying flat on her back on a bed with both knees pulled back toward her shoulders and held wide open by her hands, hips tilted up toward a low front camera between her legs, wearing a butt plug fully inserted in her anus with only its wide flared base visible resting flush against her skin between her buttocks",
+    "a woman kneeling upright on a rug with her hands resting on her heels, wearing a butt plug fully inserted in her anus with its wide flared base resting flush between her cheeks, looking back over her right shoulder toward a low rear camera",
+    "a woman on her hands and knees on a bed with her hips raised high and face lowered toward the mattress, reaching back with her right hand to press on the wide flared base of a butt plug worn fully inside her anus, only the flared base visible under her fingers, viewed from a low rear angle",
     # dragon dildo
-    "a woman lying supine on a bed, knees open, holding a dragon dildo by its wide flared base and inserting the tapered tip into her vagina, the ridged shaft partially inside her body, the oversized base remaining outside between her thighs",
-    "a woman on her hands and knees, hips raised, guiding a dragon dildo by the flared base as the tapered tip and ridged shaft enter her anus, the wide base staying outside against her buttocks, one forearm braced on the bed",
-    "a woman kneeling and lowering herself onto a dragon dildo fixed by its base to the mattress, the tapered tip entering her vagina first, the knot or ridges stretching her as she sinks down, hands on her thighs for balance",
-    # machines (still toy-adjacent)
-    "a woman reclining on a padded bench, knees open and held by padded rests, a motorized thrusting machine between her legs with a dildo attachment inserted tip-first into her vagina, the machine arm aligned with her pelvis, both hands gripping the sides of the bench",
-    "a woman on her hands and knees while a thrusting sex machine behind her drives a dildo tip-first into her anus, hips held toward the machine, head lowered, forearms on the bed",
-    "a woman sitting upright on a sybian-style ride-on vibrator, one knee on each side of the machine housing, the vibrating pad pressed up against her vulva, torso vertical, both hands on her thighs",
+    "a woman lying flat on her back on a bed with her knees bent and spread wide, gripping a thick sculpted dragon dildo by its wide flared base as the shaft stretches into her vagina, the lower ridged section and oversized base clearly visible outside between her thighs, viewed from a low front angle between her legs",
+    "a woman on her hands and knees on a bed with her hips raised high and left forearm braced on the mattress, right hand gripping the wide flared base of a sculpted dragon dildo inserted deep into her anus with the thick lower shaft and wide base visible outside against her buttocks, viewed from a low rear three-quarter angle",
+    "a woman kneeling upright on a bed lowering her hips down onto a thick sculpted dragon dildo standing upright on its wide flared base on the mattress, the sculpted shaft entering her vagina while the heavy base stays flat on the sheet between her knees, both hands resting on her thighs, viewed from a low front angle",
+    # machines
+    "a woman reclining on a padded leather bench with her knees spread wide on padded leg rests, a motorized thrusting machine positioned on the floor between her legs with its piston rod lined up straight into her vagina, both hands gripping the sides of the bench, viewed from a low front three-quarter angle",
+    "a woman on her hands and knees on a bed with her forearms flat on the mattress and head lowered, a motorized sex machine positioned behind her with its piston rod thrusting straight into her anus, hips aligned to the machine, viewed from a low rear side angle",
+    "a woman sitting upright straddling a sybian ride-on vibrator machine, one knee down on each side of the boxy machine base, the rounded vibrating saddle pad pressed flush against her pussy, torso vertical, both hands resting on her thighs, viewed from a front three-quarter angle",
 ]
 
 SCENARIOS_STRAIGHT = [
     "Random", "None",
     # rear vaginal
-    "a man and a woman on a bed. The woman is on her hands and knees facing left, wrists under her shoulders, knees under her hips. The man kneels upright directly behind her, both hands on her hips, his erect penis inserted into her vagina with his pelvis pressed flush against her buttocks and most of the shaft inside her body. All four legs are separately visible on the mattress",
-    "a woman bent forward over a table, palms flat on the tabletop, feet on the floor. A man stands behind her with his pants open, both hands on her hips, his penis inserted into her vagina from behind along a slightly upward angle, his thighs against the backs of her thighs",
-    "a man standing behind a woman, both upright. His chest is against her back, his arms around her waist, his penis inserted into her vagina from behind. Their feet are staggered for balance, her head turned slightly to the side",
+    "a man and a woman on a bed: the woman is on her hands and knees facing left with wrists under her shoulders and knees under her hips, while the man kneels upright directly behind her holding her hips with both hands, his hips pressed flush against her buttocks as his penis penetrates her vagina from behind, viewed from a side three-quarter angle with all four legs clearly separated on the mattress",
+    "a man and a woman at a wooden table: the woman bends forward with both palms flat on the tabletop and bare feet planted on the floor, while the man stands directly behind her with his pants open, gripping her hips with both hands, his thighs pressed against the backs of her thighs as his penis penetrates her vagina from behind, viewed from a rear side angle",
+    "a man and a woman standing upright together: the man stands close behind the woman with his chest pressed against her back and arms wrapped around her waist, his penis penetrating her vagina from behind, their feet staggered on the floor for balance, her head turned to the side",
     # missionary / front
-    "a woman lying supine on a bed with her knees drawn up and open. A man kneels between her legs, hips angled downward, his penis inserted into her vagina, his pelvis against hers, his hands on the mattress beside her shoulders. Her back stays flat on the sheet; both pairs of legs are distinct",
-    "a woman on her back at the very edge of a bed, hips near the edge, legs over a man's shoulders. He stands or kneels on the floor and penetrates her vagina with a downward angle, hands holding her thighs, her shoulders still on the mattress",
-    "a woman on her back with her ankles on a man's shoulders. He kneels and thrusts into her vagina, leaning forward over her torso, faces close, her pelvis tilted up to meet him",
+    "a man and a woman on a bed: the woman lies flat on her back with her knees bent and spread wide, while the man kneels between her open legs with his palms planted on the mattress beside her shoulders and his hips pressed down against hers, penetrating her vagina, viewed from a side angle showing both bodies clearly",
+    "a man and a woman at the edge of a bed: the woman lies on her back with her hips right at the mattress edge and her legs resting over the man's shoulders, while the man stands on the floor gripping her thighs and penetrating her vagina, viewed from a low side angle",
+    "a man and a woman on a bed: the woman lies flat on her back with her ankles resting high on the man's shoulders, while the man kneels between her legs leaning forward over her chest and penetrating her vagina, faces close together, her hips tilted up to meet him",
     # cowgirl / reverse
-    "a man lying supine on a bed. A woman straddles him upright, knees on the mattress on either side of his hips, his penis inserted into her vagina, her weight settled down on his pelvis, both of her hands on his chest, his hands on her hips",
-    "a man lying supine. A woman straddles him facing his feet (reverse), his penis in her vagina, her hands on his thighs, his hands on her hips, her head turned back toward his face and the camera",
-    "a man sitting on the edge of a bed with feet on the floor. A woman straddles his lap face to face, his penis inside her vagina, her feet off the floor, arms around his neck, his hands under her thighs supporting her weight",
+    "a man and a woman on a bed: the man lies flat on his back while the woman straddles his hips upright with her knees on the mattress on each side of his waist, riding his penis inside her vagina, her hands braced on his chest and his hands gripping her hips, viewed from a front side angle",
+    "a man and a woman on a bed: the man lies flat on his back while the woman straddles his hips facing toward his feet in reverse cowgirl, riding his penis inside her vagina, her hands resting on his thighs, his hands gripping her hips, her head turned back over her shoulder toward the camera",
+    "a man and a woman at the edge of a bed: the man sits upright with his feet planted on the floor while the woman straddles his lap facing him, her arms wrapped around his neck and his hands under her thighs supporting her weight as she rides his penis inside her vagina",
     # anal
-    "a woman on her hands and knees on a bed. A man kneels behind her with his erect penis inserted into her anus, pelvis pressed against her buttocks, both hands on her hips, most of the shaft inside her body. Contact at the insertion point is clear; all four legs are visible and separate",
-    "a woman lying supine with both knees pulled toward her chest. A man kneels between her legs angled downward, his penis inserted into her anus, his hips against her raised buttocks, her upper back flat on the mattress",
-    "a woman lying fully prone face down on a bed. A man lies along her back supporting his weight on his elbows and knees, his penis inserted into her anus, their legs roughly parallel, her arms near her head",
-    "a woman kneeling with her chest and one cheek on the mattress, hips high. A man behind her inserts his penis into her anus, one hand on her lower back, the other on her hip",
+    "a man and a woman on a bed: the woman is on her hands and knees with her lower back arched, while the man kneels directly behind her holding her hips with both hands, his hips pressed tight against her buttocks as his penis penetrates her anus, viewed from a low rear side angle with a clear view of the point of penetration",
+    "a man and a woman on a bed: the woman lies flat on her back with both knees pulled back toward her chest, while the man kneels between her legs angled downward against her raised buttocks, penetrating her anus with his hands holding her thighs, viewed from a low side angle",
+    "a man and a woman on a bed: the woman lies flat on her stomach face down with her arms bent near her head, while the man lies along her back supported on his elbows and knees, penetrating her anus from behind with their legs stretched parallel along the mattress",
+    "a man and a woman on a bed: the woman kneels and folds forward so her chest and one cheek rest flat on the mattress with her hips raised high, while the man kneels behind her penetrating her anus, one hand on her lower back and the other gripping her hip, viewed from a rear side angle",
     # oral
-    "a woman kneeling on the floor in front of a man who is standing. Her mouth is around his erect penis, her right hand at the base of his shaft, his left hand lightly on the back of her head. Both of her knees are on the floor; his feet are planted shoulder-width",
-    "a man lying supine on a bed. A woman kneels between his open legs, mouth on his penis, hair falling forward, his hands on the sheets beside his hips. Her knees and his legs are all visible",
-    "a woman on her back at the edge of a bed, hips near the edge, knees open. A man kneels on the floor between her legs with his mouth against her vulva, her hands resting in his hair",
-    "a woman lying supine with her head hanging off the edge of the bed, throat open, hair toward the floor. A man stands at that edge and guides his penis into her mouth from above, one hand on the bed frame",
-    "a man lying supine. A woman kneels over his head with her knees on either side of his ears, her vulva against his mouth, leaning forward with her hands on the headboard, his hands on her thighs",
+    "a man and a woman in a room: the man stands upright with his feet planted shoulder-width apart while the woman kneels on the floor directly in front of him, her lips wrapped around his erect penis, her right hand gripping the base of his shaft, his left hand resting gently on the back of her head, viewed from a side three-quarter angle",
+    "a man and a woman on a bed: the man lies flat on his back with his legs open and hands resting on the sheets beside his hips, while the woman kneels between his thighs with her lips around his erect penis, her hair falling forward over her shoulders, viewed from a side three-quarter angle",
+    "a man and a woman at the edge of a bed: the woman lies on her back with her hips at the mattress edge and knees spread wide, while the man kneels on the floor between her legs with his mouth pressed against her pussy, her fingers resting in his hair",
+    "a man and a woman at the edge of a bed: the woman lies flat on her back with her head tilted back off the mattress edge and her hair hanging toward the floor, while the man stands right beside the edge guiding his erect penis into her open mouth from above, one hand braced on the bed frame",
+    "a man and a woman on a bed: the man lies flat on his back while the woman kneels facing forward over his head with her knees on the mattress beside his ears, lowering her pussy onto his mouth, her palms braced on the headboard and his hands gripping her thighs",
     # partial clothes / risk framing
-    "a woman with a skirt pushed up to her waist and underwear pulled aside. A man, still mostly dressed with pants open, penetrates her vagina on a bed, both upper bodies still clothed",
-    "a woman in a car passenger seat reclined halfway. A man leans across from the driver's side with his hand between her open thighs, doors closed, night or street light through the windows",
+    "a man and a woman on a bed: the woman keeps her top on with her skirt pushed up around her waist and underwear pulled aside, while the man remains dressed with his pants unzipped and open, kneeling between her legs penetrating her vagina",
+    "a man and a woman inside a parked car at night: the woman reclines halfway back in the passenger seat with her thighs open while the man leans across from the driver's seat with his hand between her thighs, car doors closed, warm streetlight glowing through the windows",
 ]
 
 SCENARIOS_LESBIAN = [
     "Random", "None",
-    "two women on a bed. One lies fully supine with her back flat on the mattress. The second lies face-down directly on top of her, chest against chest, hips stacked, legs beside the bottom woman's legs. Arms are placed naturally; both spines and all four legs are distinguishable, with realistic weight compression on the bottom woman's torso",
-    "two women on a bed. One lies supine. The second lies on her side and partly on top, head resting on the first woman's chest, one arm across her waist, outside leg bent over the first woman's thighs. Bodies overlap only partially; limbs remain countable",
-    "two women on a bed. One lies supine with knees bent and open. The second lies on her stomach between those legs with her mouth against the first woman's vulva, hands holding the outer thighs. Shoulders of the second woman sit between the first woman's knees; all limbs are visible",
-    "two women on a bed in a scissoring position, both on their sides facing opposite directions, hips pressed together, legs interleaved so each woman's top leg crosses the other's waist. Pelvises are in firm contact; four legs remain readable",
-    "two women kneeling upright face to face on a mattress, kissing. One woman's right hand is between the other woman's thighs with fingers against her vulva; their free arms wrap around each other's backs. Knees of both women are on the bed",
-    "one woman sitting on the edge of a bed with feet on the floor and knees open. The second woman kneels on the floor between those knees with her mouth on the seated woman's vulva, hands on the seated woman's thighs",
-    "two women on a bed in a sixty-nine on their sides, each with her mouth against the other's vulva, heads at opposite ends, legs along each other's bodies. Four arms and four legs stay distinct",
-    "two women standing face to face, each with one thigh pressed between the other's legs, hips grinding, arms around backs, upright mutual tribbing with both pairs of feet on the floor",
-    "two women standing against a wall: one with her back flat to the wall and one knee lifted outward, the other woman pressing her thigh firmly up into that open space between the first woman's legs, mouths together in a kiss, free hands on hip and wall for balance, both pairs of feet on the floor",
-    "one woman sitting in a chair with knees open. The second sits down onto her face, thighs on either side of the seated woman's head, receiving oral sex, hands on the chair back for balance",
-    "two women in a bathtub with water around their hips, one seated between the other's open legs, fingers inside her, faces close, wet shoulders and arms visible above the waterline",
+    "two women on a bed: the first woman lies flat on her back on the mattress while the second woman lies face down directly on top of her, chest pressed to chest, hips stacked together, legs resting beside each other, viewed from a side three-quarter angle showing both bodies distinctly",
+    "two women on a bed: the first woman lies flat on her back while the second woman lies on her side tucked close against her, resting her head on the first woman's chest with one arm draped across her waist and one knee bent over the first woman's thighs",
+    "two women on a bed: the first woman lies flat on her back with her knees bent and spread wide, while the second woman lies on her stomach between those open thighs with her mouth pressed against the first woman's pussy and her hands gripping the first woman's outer thighs, viewed from a low front angle",
+    "two women on a bed: both women lie on their sides facing opposite directions in a scissoring embrace, hips pressed tight together with each woman's top leg draped across the other's waist, viewed from an elevated side angle showing all four legs clearly separated",
+    "two women kneeling upright face to face on a bed: they share a deep kiss with their free arms wrapped around each other's backs while the first woman reaches her right hand between the second woman's thighs to finger her pussy, both pairs of knees planted on the mattress",
+    "two women at the edge of a bed: the first woman sits upright with bare feet on the floor and knees spread wide, while the second woman kneels on the floor between her open knees with her mouth pressed against the first woman's pussy and hands gripping her thighs",
+    "two women on a bed lying on their sides in a sixty-nine position: heads at opposite ends, each woman with her mouth pressed against the other's pussy, legs stretched along each other's bodies, viewed from a side angle with all four arms and four legs clearly visible",
+    "two women standing face to face: they hold each other tightly around the back while each presses one thigh firmly up between the other's legs, grinding their hips together in mutual tribbing with both pairs of feet planted on the floor",
+    "two women standing against a wall: the first woman presses her back flat against the wall with one knee lifted outward, while the second woman presses her thigh firmly up between the first woman's open legs as they kiss, free hands braced on hip and wall for balance",
+    "two women on a wooden chair: the first woman sits back in the chair with knees open while the second woman straddles her face with thighs on each side of the seated woman's head, receiving oral sex, hands braced on the chair back for balance",
+    "two women in a filled bathtub: water sits around their hips as the first woman reclines with her legs open and the second woman sits close between her thighs with fingers inside her pussy, faces close together, wet shoulders and arms rising above the waterline",
 ]
 
 SCENARIOS_LESBIAN_TOYS = [
     "Random", "None",
-    # strap-on
-    "one woman on her hands and knees. The second woman, wearing a strap-on harness, kneels behind her and inserts the dildo into the first woman's vagina, hands on her hips, harness straps visible on the rear woman's pelvis, both pairs of knees on the mattress",
-    "one woman lying supine. The second woman, wearing a strap-on, kneels between her legs and inserts the dildo into her vagina, leaning forward with hands on the mattress beside the bottom woman's shoulders, harness clear on her hips",
-    "one woman lying fully prone face down on a bed with arms near her head. The second woman, wearing a strap-on harness, lies along her back and inserts the dildo into her, supporting her own weight on her elbows and knees so the bottom woman is not fully crushed, harness straps visible on the top woman's hips",
-    "one woman sitting on the edge of a bed with knees open. The second woman, wearing a strap-on harness, stands between her legs and inserts the dildo into her vagina, hands under the seated woman's thighs, harness straps on the standing woman's hips",
+    # strap-on (worded to trigger strap-on only, not a second standalone dildo slot)
+    "two women on a bed: the first woman is on her hands and knees with her back arched, while the second woman wears a black strap-on harness buckled around her hips and kneels directly behind her, gripping her hips and penetrating her vagina from behind, viewed from a side three-quarter angle with the harness straps clearly visible",
+    "two women on a bed: the first woman lies flat on her back with knees bent and open wide, while the second woman wears a strap-on harness buckled around her hips and kneels between her legs, leaning forward with hands on the mattress beside the first woman's shoulders as she penetrates her vagina",
+    "two women on a bed: the first woman lies flat on her stomach face down with arms bent near her head, while the second woman wears a strap-on harness around her hips and lies along her back supported on elbows and knees, penetrating her from behind with the harness straps visible on her hips",
+    "two women at the edge of a bed: the first woman sits on the mattress edge with knees spread wide, while the second woman wears a strap-on harness around her hips and stands between her legs, holding under the seated woman's thighs as she penetrates her vagina",
     # double-ended dildo
-    "two women kneeling face to face on a bed sharing one double-ended dildo that links their hips, each with part of the shaft inside her body, hands on each other's waists, both pairs of knees on the mattress, torsos upright and a short gap of toy visible between them",
-    "two women on their backs on a bed, heads at opposite ends, sharing a double-ended dildo between their hips, knees bent and open, each holding the toy near her body so both insertions stay visible",
+    "two women kneeling upright face to face on a bed sharing a double-ended dildo between their hips, each woman taking one end inside her vagina with a short middle section of the shaft visible between their bodies, hands resting on each other's waists, viewed from a low side angle",
+    "two women lying flat on their backs on a bed with heads at opposite ends and knees bent wide open, sharing a double-ended dildo connecting their hips, each woman gripping the middle section near her body with the central shaft visible between their thighs, viewed from an elevated side angle",
     # vibrator / wand shared
-    "one woman lying supine with knees open. The second woman kneels beside her and presses a wand vibrator against the first woman's clitoris, holding the handle, free hand on the first woman's thigh",
-    "two women sitting close on a bed, one holding a vibrator against the other's vulva while they kiss, both pairs of legs visible, the vibrator handle clear in the holding hand",
+    "two women on a bed: the first woman lies flat on her back with her knees spread wide while the second woman kneels beside her holding a wand vibrator by its handle and pressing the rounded vibrating head firmly against the first woman's clitoris, free hand resting on her thigh",
+    "two women sitting close together on a bed sharing a kiss while the first woman holds a vibrator by its handle and presses its vibrating head firmly against the second woman's pussy, both pairs of legs clearly visible on the mattress",
     # dildo use between partners
-    "one woman lying supine with knees drawn up. The second woman kneels between her legs and guides a dildo into the first woman's vagina by the base, most of the shaft inside, flared base visible between the thighs, free hand on the first woman's knee",
-    "one woman on her hands and knees. The second woman behind her inserts a dildo into the first woman's vagina, holding the base, one hand on the first woman's hip, both pairs of knees on the mattress",
+    "two women on a bed: the first woman lies flat on her back with knees pulled up and wide open, while the second woman kneels between her thighs gripping the flared base of a dildo inserted deep into the first woman's vagina so only the lower shaft and base stay visible outside, free hand resting on her knee, viewed from a low front side angle",
+    "two women on a bed: the first woman is on her hands and knees with hips raised high, while the second woman kneels behind her holding the flared base of a dildo inserted deep into the first woman's vagina with only the base visible outside, free hand resting on her hip, viewed from a low rear three-quarter angle",
     # butt plug
-    "one woman on all fours presenting while the second woman presses a butt plug into her anus tip-first until only the flared base remains visible between her buttocks, one hand on the base and the other on her hip",
+    "two women on a bed: the first woman is on her hands and knees with her hips raised high, while the second woman kneels behind her resting one hand on her hip and pressing the wide flared base of a butt plug worn fully inside the first woman's anus so only the flared base stays visible between her cheeks, viewed from a low rear angle",
 ]
 
 SCENARIOS_GAY = [
     "Random", "None",
-    "two men on a bed. One is on his hands and knees, wrists under shoulders, knees under hips. The other kneels behind him with his erect penis inserted into the bottom man's anus, pelvis against his buttocks, both hands on his hips. All four legs are separately visible",
-    "two men on a bed. One lies supine with both knees pulled toward his chest. The other kneels between his legs, penis inserted into his anus, hips angled down against the raised buttocks, hands on the backs of the bottom man's thighs",
-    "two men on their sides in a spooning line, the man behind pressed chest-to-back against the front man, penis inserted into the front man's anus, arm around his waist, the front man's top knee slightly raised toward his chest",
-    "one man lying supine. The second straddles him facing away and lowers himself so the bottom man's penis enters his anus, feet or knees on the mattress for balance, hands on the bottom man's thighs, both pairs of legs visible",
-    "one man standing. The other kneels on the floor in front of him with his mouth around the standing man's erect penis, one hand at the base of the shaft, both knees on the floor, the standing man's feet planted",
-    "two men on a bed in a sixty-nine lying on their sides, each with the other's penis in his mouth, heads at opposite ends of the pair, legs extended along each other's torsos, four arms visible and not fused, clear mutual oral contact",
-    "one man bent forward with both palms on a table or counter. The second man stands behind him, penis inserted into his anus, hands gripping his hips, both pairs of feet on the floor",
-    "two men in a shower under running water: one standing with his back to the tile, the other kneeling and performing oral sex on him, water over both bodies, tile and glass visible",
-    "two men in a prone arrangement: bottom man fully face down on the bed, top man lying along his back with penis in the bottom man's anus, top man's weight on his elbows and knees",
-    "one man sitting in a chair with feet on the floor. The other sits down onto his lap facing him, anal penetration, feet of the top man on the floor for balance, arms around the bottom man's shoulders",
-    "two men standing at a wall: one pressed chest-first to the wall with both palms on the surface, the other standing close behind him with his penis inserted into the first man's anus, one hand on the wall beside the first man's shoulder, feet in a wide staggered stance",
-    "two men, intercrural: one standing behind the other, penis sliding between the closed thighs of the front man without anal insertion, hands on the front man's hips, both facing the same direction",
+    "two men on a bed: the first man is on his hands and knees with wrists under his shoulders and knees under his hips, while the second man kneels upright directly behind him holding his hips with both hands, his hips pressed flush against the first man's buttocks as his penis penetrates his anus, viewed from a side three-quarter angle with all four legs clearly separated",
+    "two men on a bed: the first man lies flat on his back with both knees pulled back toward his chest, while the second man kneels between his legs holding the backs of his thighs and penetrating his anus at a downward angle, viewed from a low side angle",
+    "two men on a bed lying on their sides in a tight spooning embrace: the second man presses his chest against the first man's back with one arm wrapped around his waist, penetrating his anus from behind while the first man pulls his top knee up toward his chest",
+    "two men on a bed: the first man lies flat on his back while the second man straddles his hips facing toward his feet, kneeling on the mattress on each side of the first man's thighs and riding his penis inside his anus with hands braced on the first man's thighs",
+    "two men in a room: the first man stands upright with feet planted shoulder-width apart while the second man kneels on the floor directly in front of him, lips wrapped around the standing man's erect penis with one hand gripping the base of the shaft, viewed from a side three-quarter angle",
+    "two men on a bed lying on their sides in a sixty-nine position: heads at opposite ends, each man with the other's erect penis in his mouth, legs stretched along each other's bodies, viewed from a side angle with all four arms and four legs clearly distinct",
+    "two men at a wooden table: the first man bends forward with both palms flat on the tabletop and feet planted on the floor, while the second man stands directly behind him gripping his hips and penetrating his anus from behind, viewed from a rear side angle",
+    "two men inside a shower stall under running water: the first man stands with his back pressed to the wet tile wall while the second man kneels on the shower floor performing oral sex on him, water streaming over both bodies",
+    "two men on a bed: the first man lies flat on his stomach face down with arms near his head, while the second man lies along his back supported on his elbows and knees, penetrating the first man's anus from behind with their legs parallel along the mattress",
+    "two men on a wooden chair: the first man sits upright with feet planted on the floor while the second man straddles his lap facing him, feet planted on the floor for balance and arms wrapped around the seated man's shoulders as he rides his penis inside his anus",
+    "two men standing against a wall: the first man presses his chest flat against the wall with both palms braced high, while the second man stands close behind him in a wide stance penetrating his anus with one hand braced on the wall beside the first man's shoulder",
+    "two men standing upright together: the second man stands directly behind the first man gripping his hips, both facing the same direction, as the second man slides his erect penis tightly between the first man's closed thighs",
 ]
 
 SCENARIOS_THREESOME = [
     "Random", "None",
-    "three people on a bed. One woman lies fully supine. One man kneels between her legs with his penis in her vagina. A second woman sits over the first woman's face with her knees on the mattress beside the first woman's ears, vulva against the first woman's mouth. Six limbs are countable; two separate contact points are clear",
-    "one woman on her hands and knees on a bed. One man kneels behind her with his penis in her vagina, hands on her hips. A second man kneels in front of her with his penis in her mouth. The woman's hands stay on the mattress; both men are on opposite sides of her body with no overlapping torsos",
-    "one man lying supine on a bed. One woman straddles his hips with his penis in her vagina, knees beside his waist. A second woman straddles his face with her knees beside his head, vulva against his mouth. The two women face each other and can reach one another; all six legs are visible",
-    "one woman on her hands and knees. One man behind her penetrates her vagina; another man in front of her receives oral sex from her — a spit-roast with the woman's hands on the mattress, both men kneeling on opposite ends, six legs readable",
-    "two men and one woman standing in a sandwich: the woman in the middle, one man chest-to-chest in front of her, the other man against her back, the rear man's penis in her vagina, hands on hips and shoulders, three distinct pairs of feet on the floor",
-    "two women and one man on a couch: the man seated, one woman straddling his lap facing him with his penis in her vagina, the second woman kneeling on the floor beside the couch involved with hands and mouth on the pair, all three bodies separated in depth",
-    "two people kneel side by side on the floor giving oral sex at the same time to a third person who sits on the edge of a bed, both kneelers' shoulders slightly apart so three heads remain distinct",
-    "one person lying supine on a bed. One partner straddles for penetrative sex at the hips while a third person kneels at the head of the bed for oral contact with the person on their back, three torsos in a clear line",
+    "two women and one man on a bed: the first woman lies flat on her back, the man kneels between her open legs penetrating her vagina, and the second woman straddles the first woman's face with knees beside her ears receiving oral sex, viewed from a wide side angle showing all three bodies and all six legs clearly",
+    "two men and one woman on a bed: the woman is on her hands and knees with both palms flat on the mattress, the first man kneels behind her gripping her hips and penetrating her vagina, and the second man kneels directly in front of her with his erect penis in her mouth, viewed from a wide side angle showing all three figures clearly spaced",
+    "two women and one man on a bed: the man lies flat on his back, the first woman straddles his hips riding his penis inside her vagina, and the second woman straddles his face with her knees beside his head receiving oral sex while facing the first woman, viewed from a wide side angle showing all six legs clearly",
+    "two men and one woman on a bed: the woman is on her hands and knees in a spit-roast position with both palms planted on the mattress, the first man kneels behind her penetrating her vagina while the second man kneels in front of her receiving oral sex, viewed from a wide side angle with all three bodies clearly separated",
+    "two men and one woman standing together: the woman stands in the middle between both men, the first man pressed chest-to-chest in front of her kissing her while the second man stands against her back penetrating her vagina from behind, hands on hips and shoulders, three distinct pairs of feet planted on the floor",
+    "two women and one man on a couch: the man sits upright on the cushions, the first woman straddles his lap facing him riding his penis inside her vagina, and the second woman kneels on the floor beside the couch kissing and touching them, viewed from a wide front angle showing all three figures cleanly separated in depth",
+    "three people at the edge of a bed: the first person sits upright on the mattress edge with knees open while the other two kneel side by side on the floor in front of them giving oral sex together, shoulders spaced slightly apart so all three heads stay clearly visible",
+    "three people on a bed: the first person lies flat on their back, the second person straddles their hips for penetrative sex, and the third person kneels at the head of the bed receiving oral sex, arranged in a clear front-to-back line viewed from a wide side angle",
 ]
 
 SCENARIOS_FOURSOME = [
     "Random", "None",
-    "four people on a large bed arranged as two couples side by side. Each couple is in a clear penetrative posture with its own contact point. A strip of sheet remains visible between the two pairs so torsos do not merge; eight limbs are sorted outward",
-    "four people on a bed: one person on their back receiving oral sex from one partner while a second pair has penetrative sex beside them, four heads visible, two separate activity centers",
-    "four people kneeling and sitting in a loose square on a mattress, each person facing the next, hands resting on neighbors' shoulders or thighs, knees angled toward the center of the square, clear readable gaps between shoulders so no two torsos merge",
-    "two pairs at different levels in one room: one couple seated together on a couch in an embrace, another couple on the floor in front of the couch, both pairs fully visible without overlapping torsos",
-    "four people on a bed with partners crossed between two pairs so each person is involved with someone from the other pair, two clear contact centers on the mattress, limbs directed outward so each of the four keeps a visible torso and a distinct pair of legs",
-    "one person in the center of a bed receiving hands and oral attention from two partners while a fourth person kisses the center person from the side; four distinct heads and a readable open space in the middle of the group",
+    "four people on a large bed arranged as two couples side by side with a clear strip of open bedsheet between the pairs: each couple is in a distinct penetrative position, photographed from an elevated wide angle showing all four bodies and all eight legs clearly",
+    "four people on a large bed: on the left side one person lies flat on their back receiving oral sex from a kneeling partner, while on the right side a second couple has penetrative sex beside them, photographed from a wide elevated angle with all four heads clearly visible",
+    "four people kneeling and sitting in a loose open square on a large mattress, each person angled toward their neighbors with hands resting on shoulders and thighs and open space visible in the center of the group, photographed from a wide elevated angle",
+    "four people in a living room split across two levels: one couple embraces and has sex on a sofa in the background while the second couple has sex on a rug on the floor in front of the sofa, photographed from a wide angle with clear depth between both couples",
+    "four people on a large bed in two adjacent pairs swapping partners across the center of the mattress, photographed from a wide high angle with open bedsheet visible around each person so all four torsos and legs stay clearly distinct",
+    "four people on a large bed: one person lies in the center receiving oral sex and touching from two partners positioned at their hips and side while a fourth partner leans in to kiss them, photographed from a wide elevated angle with all four heads clearly visible",
 ]
 
 
@@ -3387,7 +3388,7 @@ SCENARIOS_FOURSOME = [
 # --- MULTI-SUBJECT COMBINING HELPERS ---
 
 _NUM_WORDS = {2: "two", 3: "three", 4: "four"}
-_ORDINAL_LABELS = ["one", "the second", "the third", "the fourth"]
+_ORDINAL_LABELS = ["the first", "the second", "the third", "the fourth"]
 _PLURALS = {
     "woman": "women", "man": "men", "person": "people",
     "futanari woman": "futanari women",
@@ -3570,7 +3571,66 @@ _BOTTOM_GARMENT_RE = re.compile(
     re.IGNORECASE,
 )
 
+_CLOTHED_SCENARIO_KEYWORDS = (
+    "skirt pulled up", "skirt pushed up", "skirt bunched", "underneath the skirt",
+    "panties pulled", "wedged deep into her cleft", "underwear pulled aside",
+    "inside her underwear", "jeans unbuttoned", "pants open", "pants unzipped",
+    "mostly dressed", "keeps her top on",
+)
+
+_SCENARIO_SELF_CONTAINED_ROOMS = (
+    "shower stall", "bathtub", "bathroom sink", "bath mat", "kitchen counter",
+    "car driver's seat", "parked car", "office chair", "washing machine",
+    "living room", "cracked-open door",
+)
+
+_SCENARIO_BED_KEYWORDS = ("on a bed", "edge of a bed", "mattress", "headboard", "bedroom mirror")
+_SCENARIO_INDOOR_EQUIPMENT = (
+    "armchair", "sofa", "couch", "padded leather bench", "wooden table",
+    "wooden chair", "sybian", "sex machine", "thrusting machine", "on a rug",
+    "full-length mirror", "in a room", "against a wall",
+)
+
+_BED_COMPATIBLE_LOCS = ("bedroom", "hotel", "motel")
+_INDOOR_COMPATIBLE_LOCS = ("living room", "apartment", "loft", "penthouse", "lounge", "suite", "indoor", "studio", "room")
+_INDOOR_CLASH_LOCS = (
+    "outdoor", "outdoors", "wooded", "garden", "rooftop", "pool", "beach",
+    "street", "urban", "alley", "forest", "park", "elevator", "locker",
+    "industrial", "bathroom", "shower", "kitchen", "car", "office",
+    "balcony", "patio", "bedroom", "headboard", "bed", "dining table",
+)
+
+
+def _scenario_keeps_clothes(scenarios):
+    for sc in scenarios or []:
+        low = sc.lower()
+        if any(k in low for k in _CLOTHED_SCENARIO_KEYWORDS):
+            return True
+    return False
+
+
+def _scenario_conflicts_with_location(scenarios, loc_text):
+    """Return True when a scenario's built-in room/furniture clashes with a random location."""
+    if not scenarios or not loc_text:
+        return False
+    sc_blob = " ".join(scenarios).lower()
+    loc_low = str(loc_text).lower()
+    if any(k in sc_blob for k in _SCENARIO_SELF_CONTAINED_ROOMS):
+        return True
+    if any(k in sc_blob for k in _SCENARIO_BED_KEYWORDS):
+        is_bed_room = any(k in loc_low for k in _BED_COMPATIBLE_LOCS)
+        has_bad = any(k in loc_low for k in ("bathroom", "shower", "pool", "balcony", "rooftop", "outdoor", "lobby"))
+        return not (is_bed_room and not has_bad)
+    if any(k in sc_blob for k in _SCENARIO_INDOOR_EQUIPMENT):
+        is_indoor = any(k in loc_low for k in _INDOOR_COMPATIBLE_LOCS)
+        has_clash = any(k in loc_low for k in _INDOOR_CLASH_LOCS)
+        return not (is_indoor and not has_clash)
+    return False
+
+
 def _scenario_needs_bottom_access(scenarios):
+    if _scenario_keeps_clothes(scenarios):
+        return False
     for sc in scenarios or []:
         low = sc.lower()
         if any(k in low for k in _BOTTOM_ACCESS_KEYWORDS):
@@ -3662,53 +3722,26 @@ _TOY_TRIGGER_FOLDERS = {
     "fucking machine": "sex_machine",
 }
 
-# Anatomy hints so Flux knows which end is which on the reference object
+# Concise per-toy orientation hints so Flux knows how each reference image is oriented
 _TOY_PART_HINTS = {
-    # Reference images are always oriented top-to-bottom: tip / insertable end at the TOP of the image, base at the BOTTOM.
-    "dildo": (
-        "the reference image is oriented top to bottom with the tip at the top of the image and the base at the bottom; "
-        "on the reference dildo: the tip/glans is the top end, the shaft is the middle, "
-        "and the base or balls and suction cup are the bottom end"
-    ),
-    "dragon dildo": (
-        "the reference image is oriented top to bottom with the tip at the top of the image and the base at the bottom; "
-        "on the reference dragon dildo: the tapered tip is the top end, the ridged or knotted shaft is the middle, "
-        "and the wide flared base is the bottom end"
-    ),
-    "vibrator": (
-        "the reference image is oriented top to bottom with the working head at the top of the image and the handle at the bottom; "
-        "on the reference vibrator: the vibrating head is the top/working end, the handle is the bottom end "
-        "held in the hand"
-    ),
-    "butt plug": (
-        "the reference image is oriented top to bottom with the tip at the top of the image and the flared base at the bottom; "
-        "on the reference butt plug: the tapered tip inserts first, the bulb is the middle, "
-        "and the wide flared base stays outside the body at the bottom"
-    ),
+    "dildo": "insertable end at top, base at bottom",
+    "dragon dildo": "sculpted insertable end at top, wide flared base at bottom",
+    "dragon_dildo": "sculpted insertable end at top, wide flared base at bottom",
+    "vibrator": "vibrating head at top, handle at bottom",
+    "wand vibrator": "rounded vibrating head at top, handle at bottom",
+    "butt plug": "narrow insertable end at top, wide flared base at bottom",
+    "buttplug": "narrow insertable end at top, wide flared base at bottom",
+    "butt-plug": "narrow insertable end at top, wide flared base at bottom",
+    "double-ended dildo": "insertable ends on both sides of the shared shaft",
+    "double ended dildo": "insertable ends on both sides of the shared shaft",
+    "anal beads": "beaded chain at top, pull ring at bottom",
+    "strap-on": "harness worn around hips with attachment pointing forward",
+    "strap on": "harness worn around hips with attachment pointing forward",
+    "sybian": "vibrating saddle pad on top, boxy machine base underneath",
+    "sex machine": "motorized base with piston arm and attachment extending forward",
+    "thrusting machine": "motorized base with piston arm and attachment extending forward",
+    "fucking machine": "motorized base with piston arm and attachment extending forward",
 }
-# normalize aliases for part hints
-_TOY_PART_HINTS["dragon_dildo"] = _TOY_PART_HINTS["dragon dildo"]
-_TOY_PART_HINTS["buttplug"] = _TOY_PART_HINTS["butt plug"]
-_TOY_PART_HINTS["wand vibrator"] = _TOY_PART_HINTS["vibrator"]
-_TOY_PART_HINTS["double-ended dildo"] = (
-    "the reference image is oriented top to bottom; both ends are insertable tips with a shared shaft in the middle"
-)
-_TOY_PART_HINTS["double ended dildo"] = _TOY_PART_HINTS["double-ended dildo"]
-_TOY_PART_HINTS["anal beads"] = (
-    "the reference image is oriented top to bottom with the smallest bead at the top and the retrieval ring/handle at the bottom"
-)
-_TOY_PART_HINTS["strap-on"] = (
-    "the reference image is oriented top to bottom with the dildo tip at the top and the harness base at the bottom"
-)
-_TOY_PART_HINTS["strap on"] = _TOY_PART_HINTS["strap-on"]
-_TOY_PART_HINTS["sybian"] = (
-    "the reference image shows a ride-on vibrator; the vibrating pad/attachment is on top and the machine housing is below"
-)
-_TOY_PART_HINTS["sex machine"] = (
-    "the reference image shows a thrusting machine; the dildo attachment points outward from the machine arm"
-)
-_TOY_PART_HINTS["thrusting machine"] = _TOY_PART_HINTS["sex machine"]
-_TOY_PART_HINTS["fucking machine"] = _TOY_PART_HINTS["sex machine"]
 
 def _node_dir():
     return os.path.dirname(os.path.abspath(__file__))
@@ -3965,9 +3998,11 @@ def _gender_word_from_subject(text):
 
 
 def _detect_toy_triggers(text):
-    """Return list of trigger keys found. Longer phrases first so 'dragon dildo' wins over 'dildo'."""
+    """Return deduplicated trigger keys found. Longer phrases win, and composite toys
+    (strap-on, sex machine, sybian) do not also emit redundant standalone dildo/vibrator triggers."""
     low = (text or "").lower()
     found = []
+    seen_folders = set()
     # sort by phrase length descending
     words = sorted(_TOY_TRIGGER_FOLDERS.keys(), key=lambda w: len(w), reverse=True)
     matched_spans = []
@@ -3977,10 +4012,16 @@ def _detect_toy_triggers(text):
             # skip if overlaps an already matched longer phrase
             if any(not (span[1] <= s[0] or span[0] >= s[1]) for s in matched_spans):
                 continue
-            folder_key = word
-            if folder_key not in found:
-                found.append(folder_key)
+            folder = _TOY_TRIGGER_FOLDERS.get(word, word.replace(" ", "_"))
+            if folder not in seen_folders:
+                found.append(word)
+                seen_folders.add(folder)
             matched_spans.append(span)
+    # Suppress redundant sub-part triggers when a composite device is already present
+    if "strapon" in seen_folders or "sex_machine" in seen_folders:
+        found = [w for w in found if _TOY_TRIGGER_FOLDERS.get(w) != "dildo"]
+    if "sybian" in seen_folders:
+        found = [w for w in found if _TOY_TRIGGER_FOLDERS.get(w) != "vibrator"]
     return found
 
 
@@ -4259,10 +4300,11 @@ class CR_Pony_Master:
             else:
                 used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: (none — folder empty or missing: {folder})")
             display = word.replace("_", " ")
-            # Keep toy refs short — Flux 2 weights early tokens; long tip-up essays dilute the scene
+            hint = _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom")
+            # Keep toy refs concise — Flux weights early tokens; use per-toy orientation hints
             line = (
-                f"image {toy_slot} is the {display} reference (tip at top, base at bottom); "
-                f"match its exact shape in the scene."
+                f"image {toy_slot} is the {display} reference ({hint}); "
+                f"match its exact design and shape in the scene."
             )
             ref_lines.append(line)
 
@@ -4499,19 +4541,26 @@ class CR_Pony_Master:
             if sc and sc not in ("Random", "None") and sc not in r_scenarios:
                 r_scenarios.append(sc)
 
+        # Suppress conflicting random locations when a scenario already defines its room/furniture
+        if r_scenarios and location == "Random" and not scenario:
+            if _scenario_conflicts_with_location(r_scenarios, r_loc):
+                r_loc = ""
+
         # Sex/fingering/toy scenarios: strip obstructive bottoms from subjects + force access clause
+        # (unless the scenario explicitly describes keeping clothes/underwear on or pulled aside)
+        keeps_clothes = _scenario_keeps_clothes(r_scenarios)
         need_access = _scenario_needs_bottom_access(r_scenarios)
         _toy_keys = (
             "dildo", "vibrator", "butt plug", "buttplug", "sybian", "sex machine",
             "thrusting machine", "wand", "anal beads", "strap-on", "dragon",
         )
         # Toy keywords in scenarios or extra_text force access (vaginal/anal toys imply no bottoms)
-        if not need_access:
+        if not need_access and not keeps_clothes:
             blob = (" ".join(r_scenarios) + " " + str(extra_text or "")).lower()
             if any(k in blob for k in _toy_keys):
                 need_access = True
         # Also check short sex acts
-        if not need_access:
+        if not need_access and not keeps_clothes:
             for a in (r_acts or []):
                 if any(k in str(a).lower() for k in _BOTTOM_ACCESS_KEYWORDS):
                     need_access = True
@@ -4638,21 +4687,22 @@ class CR_Pony_Master:
 
         # Detailed scenarios first (Flux spatial geometry). Short acts only if no scenario.
         def _trim_scenario_subject(sc):
-            """If we already described the subject, drop leading 'a woman...' wrapper."""
+            """If we already described the subject(s), drop leading subject/group wrapper."""
             if not subjects:
                 return sc
             low = sc.lower()
             prefixes = (
-                "a woman ", "a man ", "a person ",
-                "two women ", "two men ", "two people ",
-                "three people ", "three people: ", "four people ", "four people: ",
-                "a man and a woman ",
                 "two men and one woman ", "two women and one man ",
+                "a man and a woman ",
+                "three people: ", "three people ",
+                "four people: ", "four people ",
+                "two women ", "two men ", "two people ",
+                "one woman ", "one man ", "one person ",
+                "a woman ", "a man ", "a person ",
             )
             for p in prefixes:
                 if low.startswith(p):
                     return sc[len(p):]
-            # "a man and a woman on a bed. The woman..."
             return sc
 
         if r_scenarios:
@@ -4680,7 +4730,10 @@ class CR_Pony_Master:
             tech.append(str(r_light))
         if _ok(r_cam):
             cam = str(r_cam)
-            tech.append(f"shot on {cam}" if any(k in cam.lower() for k in ("mm", "lens", "film", "format")) else cam)
+            if not cam.lower().startswith("shot on ") and any(k in cam.lower() for k in ("mm", "lens", "film", "format")):
+                tech.append(f"shot on {cam}")
+            else:
+                tech.append(cam)
         if _ok(r_angle):
             tech.append(str(r_angle))
         if _ok(r_frame):
@@ -4694,8 +4747,10 @@ class CR_Pony_Master:
         if subject_text:
             st = subject_text[0].lower() + subject_text[1:] if subject_text else subject_text
             positive = f"{medium} of {st}"
-        if action_bits:
-            positive += ", " + ", ".join(action_bits)
+            if action_bits:
+                positive += ", " + ", ".join(action_bits)
+        elif action_bits:
+            positive = f"{medium} of " + ", ".join(action_bits)
         if setting:
             positive += f", {setting}"
         if tech:
@@ -4724,7 +4779,15 @@ class CR_Pony_Master:
             "correct anatomy with two arms and two legs per person",
             "five fingers per hand",
         ]
-        if count >= 2 or r_scenarios or r_acts:
+        sc_join_low = " ".join(r_scenarios).lower()
+        is_multi_subject = count >= 2 or any(
+            k in sc_join_low for k in (
+                "two women", "two men", "a man and a woman", "three people",
+                "four people", "two men and one woman", "two women and one man",
+                "second person",
+            )
+        )
+        if is_multi_subject:
             quality_bits.append("clear separation between bodies")
         positive += ", " + ", ".join(quality_bits)
 
