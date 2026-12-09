@@ -66,13 +66,37 @@ The node looks for images in the folder matching the selected reference type (fo
 
 For help finding and filtering candidate images, see [ReferenceFinder](https://github.com/DutchProcrastinator/ReferenceFinder), a local CLI tool that saves results into a folder named for your query. Copy any images you have permission to use into the matching reference folder above.
 
-## Install
+## Install & Quick Verification
 
 Clone into `ComfyUI/custom_nodes/` and restart ComfyUI:
 
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator.git
+```
+
+Verify syntax and node registration from the repository root (no GPU/PyTorch required for core import):
+
+```bash
+python3 -m py_compile __init__.py nodes.py
+python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(list(m.NODE_CLASS_MAPPINGS))"
+```
+
+## Architecture Map
+
+```text
+comfyui-realistic-prompt-generator/
+├── __init__.py       # ComfyUI entrypoint; loads nodes.py dynamically and exports node mappings
+├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 3 ComfyUI node classes
+├── pyproject.toml    # Package and ComfyUI registry metadata ([tool.comfy])
+├── images/           # Local-only reference image folders tracked via .gitkeep (image files are gitignored)
+│   ├── random_girl/  # Body-type subfolders (thin, fit, chubby, obese) for female reference images
+│   ├── random_man/   # Body-type subfolders (thin, fit, chubby, obese) for male reference images
+│   └── <category>/   # Object/act reference folders (e.g. vibrator/, dildo/, facial/, bukkake/, ...)
+├── AGENTS.md         # Auto-loaded project rules, coding standards, and agent continuity protocol
+├── README.md         # Project overview, node usage, setup/verification commands, and architecture map
+├── TASKS.md          # Living tracker for current focus, immediate next steps, bugs, and recent completions
+└── DECISIONS.md      # Lightweight Architecture Decision Record (ADR) log
 ```
 
 
