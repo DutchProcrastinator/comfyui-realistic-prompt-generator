@@ -64,6 +64,8 @@ ComfyUI/custom_nodes/comfyui-realistic-prompt-generator/images/
 
 The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). Placeholder files keep the reference folders in this repository; image files themselves are ignored by Git, so your personal images stay on your machine and are not included when you push changes.
 
+For help finding and filtering candidate images, see [ReferenceFinder](https://github.com/DutchProcrastinator/ReferenceFinder), a local CLI tool that saves results into a folder named for your query. Copy any images you have permission to use into the matching reference folder above.
+
 ## Install
 
 Clone into `ComfyUI/custom_nodes/` and restart ComfyUI:
