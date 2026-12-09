@@ -4267,7 +4267,7 @@ class CR_Pony_Master:
             ref_lines.append(line)
 
         # Cum / facial reference: last image slot, random from images/<type>
-        # Dropdown: None | Random | facial | cum in mouth | cum on tongue
+        # Dropdown: None | Random | facial | cum in mouth | cum on tongue | bukkake
         _FACIAL_REF_OPTIONS = ["facial", "cum in mouth", "cum on tongue", "bukkake"]
         _FACIAL_REF_FOLDERS = {
             "facial": "facial",
@@ -4278,32 +4278,32 @@ class CR_Pony_Master:
         _FACIAL_REF_PROMPTS = {
             "facial": (
                 "she has a facial, a heavy load of cum on her face. "
-                "image {slot} is the facial reference for the cum only — "
+                "image {slot} is strictly a reference for the cum only, not the person — "
                 "match the exact cum pattern from image {slot} onto her face: "
                 "the same placement on the forehead, eyelids and eyes, cheeks, nose, lips, chin and hairline; "
                 "the same amount, the same shapes of the splatters and drips, and the same strands running down. "
-                "copy the cum distribution from image {slot} as closely as possible; "
+                "copy only the cum distribution from image {slot} as closely as possible; "
                 "do not invent a different pattern."
             ),
             "cum in mouth": (
                 "she is looking directly into the camera with her mouth open, "
                 "showing cum in her mouth, a visible load of cum inside and at her lips. "
-                "image {slot} is the cum-in-mouth reference — "
+                "image {slot} is strictly a reference for the cum-in-mouth look only, not the person — "
                 "match the exact amount and placement of cum in the mouth from image {slot}: "
                 "the same fill level, the same spill at the lips and corners of the mouth, "
                 "and the same strings or drips if present. "
-                "copy the cum-in-mouth look from image {slot} as closely as possible; "
+                "copy only the cum-in-mouth look from image {slot} as closely as possible; "
                 "do not invent a different pattern. "
                 "her eyes face the camera, mouth open."
             ),
             "cum on tongue": (
                 "she is looking directly into the camera with her mouth open and her tongue out, "
                 "showing cum on her tongue, a visible load of cum resting on the tongue surface. "
-                "image {slot} is the cum-on-tongue reference — "
+                "image {slot} is strictly a reference for the cum-on-tongue look only, not the person — "
                 "match the exact amount and shape of cum on the tongue from image {slot}: "
                 "the same placement on the tongue surface, the same thickness and pools, "
                 "and any spill toward the lips. "
-                "copy the cum-on-tongue look from image {slot} as closely as possible; "
+                "copy only the cum-on-tongue look from image {slot} as closely as possible; "
                 "do not invent a different pattern. "
                 "her eyes face the camera, mouth open, tongue out."
             ),
@@ -4311,15 +4311,20 @@ class CR_Pony_Master:
                 "tight head-and-shoulders portrait, camera aimed at her face from a flattering slightly-above or eye-level angle, "
                 "she is looking into the camera with her mouth wide open, "
                 "bukkake: a large amount of thick cum filling her mouth and spilling over her lips, chin and cheeks. "
-                "image {slot} is the bukkake reference — "
+                "image {slot} is strictly a reference for the bukkake cum only, not the person — "
                 "match the exact heavy cum load from image {slot}: "
                 "the same volume of cum in the mouth, the same overflow on the lips and chin, "
                 "the same streaks and pools on the face. "
-                "copy the cum amount and placement from image {slot} as closely as possible; "
+                "copy only the cum amount and placement from image {slot} as closely as possible; "
                 "do not invent a lighter or different pattern. "
                 "focus on the head and face, mouth open, eyes toward the camera."
             ),
         }
+        _FACIAL_REF_GUARD = (
+            "ignore the person in image {slot} completely: "
+            "do not copy the hair, face, facial expression, clothes, or body from image {slot}; "
+            "keep the subject's own hair, face, facial expression, clothes, and body {source_clause}."
+        )
         facial_img = _blank_image_tensor()
         n_facial = 0
         fr = (facial_reference or "None").strip().lower()
@@ -4343,7 +4348,18 @@ class CR_Pony_Master:
                     used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: {path}")
                 else:
                     used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
-                ref_lines.append(prompt_tmpl.format(slot=facial_slot))
+                active_subject_slots = [i + 1 for i, flag in enumerate(use_flags) if flag and i < max(len(subjects), 3)]
+                if len(active_subject_slots) == 1:
+                    source_clause = f"from the prompt and image {active_subject_slots[0]}"
+                elif len(active_subject_slots) > 1:
+                    source_clause = "from the prompt and the subject reference images"
+                else:
+                    source_clause = "from the prompt"
+                ref_lines.append(
+                    prompt_tmpl.format(slot=facial_slot)
+                    + " "
+                    + _FACIAL_REF_GUARD.format(slot=facial_slot, source_clause=source_clause)
+                )
 
         image_count = n_subject_slots + len(triggers) + n_facial
 
