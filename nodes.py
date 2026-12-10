@@ -5,6 +5,7 @@ Author: DutchProcrastinator (https://github.com/DutchProcrastinator)
 Repository: https://github.com/DutchProcrastinator/comfyui-realistic-prompt-generator
 Built upon: https://github.com/singulainthony/Cyber-Realistic-Pony-Prompt-Generator
 """
+import math
 import os
 import random
 import re
@@ -5472,10 +5473,18 @@ class RealisticPromptMaster:
             # Body-category text overrides still applied earlier; image loading is Flux-only.
             blank = _blank_image_tensor()
             image_count = 0
-            return (
-                positive, neg, image_count,
-                blank, blank, blank, blank,
-            )
+            return {
+                "ui": {
+                    "mode": ["pony"],
+                    "negative_active": [True],
+                    "image_count": [0],
+                    "active_images": [False, False, False, False],
+                },
+                "result": (
+                    positive, neg, image_count,
+                    blank, blank, blank, blank,
+                ),
+            }
 
         # ===== FLUX MODE (natural prose, subject-forward) =====
         if style_preset == "cinematic":
@@ -5634,7 +5643,135 @@ class RealisticPromptMaster:
             user_custom_reference=user_custom_reference, custom_reference_target=custom_reference_target,
             user_custom_reference_2=user_custom_reference_2, custom_reference_target_2=custom_reference_target_2,
         )
-        return (positive, neg, image_count, image_1, image_2, image_3, image_4)
+        active_images = [i < image_count for i in range(4)]
+        return {
+            "ui": {
+                "mode": ["flux"],
+                "negative_active": [False],
+                "image_count": [int(image_count)],
+                "active_images": active_images,
+            },
+            "result": (positive, neg, image_count, image_1, image_2, image_3, image_4),
+        }
+
+
+class RealisticPromptReferenceEncode:
+    """Multi-reference text/image conditioning encoder paired with RealisticPromptMaster.
+
+    Processes up to `max_images_allowed` (0-5) reference images in slot order, skipping
+    unused placeholder slots cleanly. Supports both Vision-Language (Qwen-VL) image tokens
+    when `vl_megapixels > 0` and VAE `reference_latents` when `vae` is connected.
+    """
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "clip": ("CLIP",),
+                "prompt": ("STRING", {"multiline": True, "dynamicPrompts": True}),
+                "vl_megapixels": ("FLOAT", {
+                    "default": 0.50,
+                    "min": 0.0,
+                    "max": 4.0,
+                    "step": 0.01,
+                    "display": "number",
+                    "tooltip": "Target megapixels for Vision-Language model (Qwen2.5-VL recommended: 0.2-1.0 MP). Set to 0 to disable VL image feeding.",
+                }),
+                "max_images_allowed": ("INT", {
+                    "default": 3,
+                    "min": 0,
+                    "max": 5,
+                    "step": 1,
+                    "tooltip": "Maximum number of reference images to encode (0-5). Wire Master's 'image_count (flux only)' output here.",
+                }),
+            },
+            "optional": {
+                "vae": ("VAE",),
+                "image_1": ("IMAGE",),
+                "image_2": ("IMAGE",),
+                "image_3": ("IMAGE",),
+                "image_4": ("IMAGE",),
+                "image_5": ("IMAGE",),
+            },
+        }
+
+    RETURN_TYPES = ("CONDITIONING",)
+    RETURN_NAMES = ("conditioning",)
+    FUNCTION = "encode"
+    CATEGORY = "Realistic Prompt Generator"
+
+    def encode(self, clip, prompt, vl_megapixels=0.50, max_images_allowed=3, vae=None,
+               image_1=None, image_2=None, image_3=None, image_4=None, image_5=None):
+        import comfy.utils
+        import node_helpers
+
+        max_images_allowed = max(0, min(5, int(max_images_allowed)))
+        images = [image_1, image_2, image_3, image_4, image_5]
+        active_images = [False, False, False, False, False]
+
+        ref_latents = []
+        images_vl = []
+        llama_template = (
+            "<|im_start|>system\n"
+            "Describe the key features of the input image (color, shape, size, texture, objects, background), "
+            "then explain how the user's text instruction should alter or modify the image. "
+            "Generate a new image that meets the user's requirements while maintaining consistency "
+            "with the original input where appropriate.<|im_end|>\n"
+            "<|im_start|>user\n{}<|im_end|>\n"
+            "<|im_start|>assistant\n"
+        )
+        image_prompt = ""
+        vl_disabled = float(vl_megapixels) <= 0.0
+
+        for i, image in enumerate(images[:max_images_allowed]):
+            if image is None:
+                continue
+            active_images[i] = True
+            samples = image.movedim(-1, 1)
+
+            if not vl_disabled:
+                total = int(float(vl_megapixels) * 1_000_000)
+                scale_by = math.sqrt(total / max(1, samples.shape[3] * samples.shape[2]))
+                width = max(1, round(samples.shape[3] * scale_by))
+                height = max(1, round(samples.shape[2] * scale_by))
+                scaled = comfy.utils.common_upscale(samples, width, height, "area", "disabled")
+                images_vl.append(scaled.movedim(1, -1))
+                image_prompt += f"Picture {i + 1}: <|vision_start|><|image_pad|><|vision_end|>"
+
+            if vae is not None:
+                ref_latents.append(vae.encode(samples.movedim(1, -1)[:, :, :, :3]))
+
+        if not vl_disabled and images_vl:
+            tokens = clip.tokenize(
+                image_prompt + prompt,
+                images=images_vl,
+                llama_template=llama_template,
+            )
+        elif not vl_disabled:
+            try:
+                tokens = clip.tokenize(prompt, llama_template=llama_template)
+            except TypeError:
+                tokens = clip.tokenize(prompt)
+        else:
+            tokens = clip.tokenize(prompt)
+
+        conditioning = clip.encode_from_tokens_scheduled(tokens)
+        if ref_latents:
+            conditioning = node_helpers.conditioning_set_values(
+                conditioning,
+                {"reference_latents": ref_latents},
+                append=True,
+            )
+
+        print(f"[RealisticPrompt] reference_encode active_images={active_images} (max={max_images_allowed}, vl_mp={vl_megapixels})")
+        return {
+            "ui": {
+                "active_images": active_images,
+                "max_images_allowed": [max_images_allowed],
+                "encoded_count": [sum(active_images)],
+            },
+            "result": (conditioning,),
+        }
 
 
 # --- MAPPINGS ---
@@ -5644,10 +5781,12 @@ NODE_CLASS_MAPPINGS = {
     "RealisticPromptMaster": RealisticPromptMaster,
     "RealisticPromptSubjectFemale": RealisticPromptSubjectFemale,
     "RealisticPromptSubjectMale": RealisticPromptSubjectMale,
+    "RealisticPromptReferenceEncode": RealisticPromptReferenceEncode,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RealisticPromptMaster": "Realistic Master Prompt",
     "RealisticPromptSubjectFemale": "Realistic Female Subject",
     "RealisticPromptSubjectMale": "Realistic Male Subject",
+    "RealisticPromptReferenceEncode": "Realistic Reference Encode",
 }

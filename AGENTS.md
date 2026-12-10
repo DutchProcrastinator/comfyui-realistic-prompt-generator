@@ -18,8 +18,8 @@ Before concluding any task or when asked for a handoff:
 4. **Update `DECISIONS.md`:** Log any non-obvious technical or architectural choices as `[YYYY-MM-DD] Decision — Reason`.
 
 ## Coding Standards
-- **Workflow compatibility:** Never rename internal ComfyUI node IDs (`RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale`) or break existing input/output sockets without documenting a migration in `DECISIONS.md`.
-- **Lazy ML dependencies:** Keep `torch`, `PIL`, and `numpy` imported lazily inside image-loading functions (`_load_image_tensor`, `_blank_image_tensor`) so `nodes.py` stays importable in pure Python environments.
+- **Workflow compatibility:** Never rename internal ComfyUI node IDs (`RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale`, `RealisticPromptReferenceEncode`) or break existing input/output sockets without documenting a migration in `DECISIONS.md`.
+- **Lazy ML/ComfyUI dependencies:** Keep `torch`, `PIL`, `numpy`, `comfy.utils`, and `node_helpers` imported lazily inside image-loading/encoding functions so `nodes.py` stays importable in pure Python environments.
 - **Determinism:** Use seeded `random.Random(seed)` / `get_smart_random(...)` for all `"Random"` selections; never rely on global `random` state.
 - **Prompt hygiene:**
   - Leave unused dropdowns on `"None"` so they emit zero filler text.
@@ -29,7 +29,8 @@ Before concluding any task or when asked for a handoff:
 - **Documentation size:** Keep this `AGENTS.md` under 150 lines.
 
 ## Folder Conventions
-- `/` (repo root): ComfyUI entrypoint (`__init__.py`), node implementations (`nodes.py`), package metadata (`pyproject.toml`), and continuity docs (`AGENTS.md`, `README.md`, `TASKS.md`, `DECISIONS.md`).
+- `/` (repo root): ComfyUI entrypoint (`__init__.py`), node implementations (`nodes.py`), package metadata (`pyproject.toml`), `LICENSE`, and continuity docs (`AGENTS.md`, `README.md`, `TASKS.md`, `DECISIONS.md`).
+- `web/`: ComfyUI frontend JS extensions served via `WEB_DIRECTORY = "./web"` (e.g., `realistic_prompt_indicators.js` status orbs).
 - `images/<category>/` & `images/random_{girl,man}/<body_type>/`: User-supplied local reference images. Subdirectories are tracked via `.gitkeep` only. **Never commit or force-add image files** (`.gitignore` excludes `/images/**`).
 
 ## Verification & Git Hygiene
@@ -38,6 +39,6 @@ Before concluding any task or when asked for a handoff:
 - **Verify before updating `TASKS.md` or committing:**
   ```bash
   python3 -m py_compile __init__.py nodes.py
-  python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert set(m.NODE_CLASS_MAPPINGS)=={'RealisticPromptMaster','RealisticPromptSubjectFemale','RealisticPromptSubjectMale'}"
+  python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert set(m.NODE_CLASS_MAPPINGS)=={'RealisticPromptMaster','RealisticPromptSubjectFemale','RealisticPromptSubjectMale','RealisticPromptReferenceEncode'}"
   ```
 - Run any project test suite (e.g., `pytest` / `python3 -m unittest`) if tests exist before marking work complete.

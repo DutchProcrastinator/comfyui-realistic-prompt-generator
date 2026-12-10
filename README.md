@@ -8,9 +8,10 @@ Category: **Realistic Prompt Generator**
 
 | Node | Internal ID | Role |
 |------|-------------|------|
-| **Realistic Master Prompt** | `RealisticPromptMaster` | Scene + up to 4 subjects → positive & negative prompts, plus optional reference images. Choose **flux** or **pony** style. |
+| **Realistic Master Prompt** | `RealisticPromptMaster` | Scene + up to 4 subjects → positive & negative prompts, plus optional Flux reference images. Choose **flux** or **pony** style. |
 | **Realistic Female Subject** | `RealisticPromptSubjectFemale` | Female subject (body, hair, clothing, material, expression, etc.) |
 | **Realistic Male Subject** | `RealisticPromptSubjectMale` | Male subject |
+| **Realistic Reference Encode** | `RealisticPromptReferenceEncode` | Multi-reference conditioning encoder (up to 5 images + `max_images_allowed` + optional Qwen-VL megapixel scaling and VAE `reference_latents`). |
 
 ## Flux vs Pony (`prompt_style`)
 
@@ -37,7 +38,10 @@ Match subject `prompt_style` to the master for best results (Flux subjects + Flu
 1. **Female Subject** (or Male) → `subject_prompt`
 2. Wire into Master **subject_1** (and 2–4 if needed)
 3. Master: set `prompt_style`, location, lighting, camera, optional angle/framing
-4. Connect Master **positive** / **negative** to your sampler / CLIP encode
+4. **Pony mode:** Connect Master `positive_prompt` and `negative_prompt (pony only)` to your CLIP Text Encode nodes.
+5. **Flux / Edit mode with reference images:** Wire Master `positive_prompt` → `prompt`, `image_count (flux only)` → `max_images_allowed`, and `image_1`–`image_4 (flux only)` → `image_1`–`image_4` on **Realistic Reference Encode** (with `clip` and optional `vae`).
+
+Live status orbs on **Realistic Master Prompt** and **Realistic Reference Encode** light up **green** for slots actively used during generation and **red** for inactive/skipped slots.
 
 ## Subject tips
 
@@ -88,8 +92,10 @@ python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m',
 
 ```text
 comfyui-realistic-prompt-generator/
-├── __init__.py       # ComfyUI entrypoint; loads nodes.py dynamically and exports node mappings
-├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 3 ComfyUI node classes
+├── __init__.py       # ComfyUI entrypoint; loads nodes.py dynamically and exports node mappings + WEB_DIRECTORY
+├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 4 ComfyUI node classes
+├── web/              # ComfyUI frontend extensions
+│   └── realistic_prompt_indicators.js  # Draws live green/red status orbs on active/inactive slots during generation
 ├── pyproject.toml    # Package and ComfyUI registry metadata ([tool.comfy])
 ├── LICENSE           # MIT License
 ├── images/           # Local-only reference image folders tracked via .gitkeep (image files are gitignored)
