@@ -86,6 +86,7 @@ Verify syntax and node registration from the repository root (no GPU/PyTorch req
 ```bash
 python3 -m py_compile __init__.py nodes.py
 python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(list(m.NODE_CLASS_MAPPINGS))"
+python3 -m unittest discover -s tests -v
 ```
 
 ## Architecture Map
@@ -96,6 +97,8 @@ comfyui-realistic-prompt-generator/
 ├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 4 ComfyUI node classes
 ├── web/              # ComfyUI frontend extensions
 │   └── realistic_prompt_indicators.js  # Draws live green/red status orbs on active/inactive slots during generation
+├── tests/            # Stdlib unit tests (no GPU/PyTorch required)
+│   └── test_nodes.py # Covers package exports, Flux/Pony prompts, Master overrides, and Reference Encode
 ├── pyproject.toml    # Package and ComfyUI registry metadata ([tool.comfy])
 ├── LICENSE           # MIT License
 ├── images/           # Local-only reference image folders tracked via .gitkeep (image files are gitignored)
