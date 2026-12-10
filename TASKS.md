@@ -1,19 +1,19 @@
 # TASKS.md — Project State & Continuity Tracker
 
 ## Current Focus
-- Bundled `RealisticPromptReferenceEncode` (`Realistic Reference Encode`) directly in `nodes.py` and added the ComfyUI frontend extension (`web/realistic_prompt_indicators.js`, exported via `WEB_DIRECTORY = "./web"`) to draw live green/red status orbs on active/inactive slots on both `RealisticPromptMaster` and `RealisticPromptReferenceEncode`.
+- `RealisticPromptReferenceEncode` now scales references itself (`vae_megapixels`, `auto_total_megapixels`, `upscale_method`, `divisible_by`), with `prompt` and `max_images_allowed` as wireable sockets; Master's count output renamed to `images_used (flux only)`.
 
 ## Immediate Next Steps
-1. Restart ComfyUI, wire `RealisticPromptMaster` → `RealisticPromptReferenceEncode` (`positive_prompt` → `prompt`, `image_count (flux only)` → `max_images_allowed`, `image_1`–`image_4 (flux only)` → `image_1`–`image_4`), and verify green/red orbs and multi-image conditioning live.
-2. Update the `description` in `Comfy-Org/ComfyUI-Manager` PR #3697 (`custom-node-list.json`) to reflect the optional `IMAGE` input overrides and bundled multi-reference encoder.
-3. Add a lightweight stdlib unit test script covering all 4 nodes (`RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale`, `RealisticPromptReferenceEncode`).
+1. Restart ComfyUI, re-add `Realistic Master Prompt` and `Realistic Reference Encode`, wire `positive_prompt` → `prompt`, `images_used (flux only)` → `max_images_allowed`, `image_1`–`image_4` → `image_1`–`image_4`, plus `clip` and `vae`; use a plain Empty Flux 2 Latent (1024×1024). Verify the orbs and that VRAM is fine with 3–4 references.
+2. Update the `description` in `Comfy-Org/ComfyUI-Manager` PR #3697 (`custom-node-list.json`) to mention the bundled reference encoder and optional `IMAGE` overrides.
+3. Add a lightweight stdlib unit test script covering all 4 nodes (including the auto reference scaling).
 
 ## Active Bugs / Blockers
 - None currently tracked.
 
 ## Recently Completed
-- `[2026-12-10]` Added `RealisticPromptReferenceEncode` node (`nodes.py`), `WEB_DIRECTORY = "./web"` (`__init__.py`), and `web/realistic_prompt_indicators.js` drawing live green/red status orbs on active/inactive slots during generation.
-- `[2026-12-10]` `659e113` — Removed debug outputs (`subject_1_image`, `subject_2_image`, `toy_image`, `facial_image`, `images_used`) from `RealisticPromptMaster` and labeled `negative_prompt (pony only)` and `image_count`/`image_1`–`image_4` `(flux only)`.
-- `[2026-12-10]` `347fd0f` — Added MIT `LICENSE` file in repository root, referenced it in `pyproject.toml`, and updated the Architecture Map in `README.md`.
-- `[2026-12-10]` `c391949` — Renamed legacy `CR_Pony_*` classes and ComfyUI node IDs to `RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale` (and base `RealisticPromptSubject`).
-- `[2026-12-10]` `4e20f7b` — Added solo peeing acts (`peeing while squatted`, `standing pee`, `spread legs pee`), strengthened behind-the-scenes Pony tag simplification, and added `user_custom_reference` (+ `_2`) / `custom_reference_target` (+ `_2`) overrides on Master.
+- `[2026-12-10]` Added built-in reference scaling + automatic per-image budget to `RealisticPromptReferenceEncode`, made `prompt`/`max_images_allowed` `forceInput` sockets, renamed Master output to `images_used (flux only)`.
+- `[2026-12-10]` `1576549` — Added `RealisticPromptReferenceEncode` node, `WEB_DIRECTORY = "./web"`, and live green/red status orbs.
+- `[2026-12-10]` `659e113` — Removed debug outputs from `RealisticPromptMaster` and labeled Pony/Flux-only outputs.
+- `[2026-12-10]` `347fd0f` — Added MIT `LICENSE` and referenced it in `pyproject.toml`.
+- `[2026-12-10]` `c391949` — Renamed legacy `CR_Pony_*` classes and node IDs to `RealisticPrompt*`.
