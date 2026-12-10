@@ -2822,7 +2822,7 @@ def _apply_color_material(clothing, clothing_color, material, seed, clothing_poo
 
 # --- NODES ---
 
-class CR_Pony_Subject:
+class RealisticPromptSubject:
     def __init__(self):
         pass
 
@@ -3295,7 +3295,7 @@ class CR_Pony_Subject:
 
 
 
-class CR_Pony_Subject_Female:
+class RealisticPromptSubjectFemale:
     def __init__(self):
         pass
 
@@ -3379,7 +3379,7 @@ class CR_Pony_Subject_Female:
         clothing_for_gen, color_for_gen = _apply_color_material(
             clothing, clothing_color, material, seed, clothing_pool=TEST_CLOTHING
         )
-        gen = CR_Pony_Subject()
+        gen = RealisticPromptSubject()
         return gen.generate_subject(
             seed=seed, gender="female", age=age, ethnicity=ethnicity,
             body_type=body_type, skin_texture=skin_texture,
@@ -3399,7 +3399,7 @@ class CR_Pony_Subject_Female:
         )
 
 
-class CR_Pony_Subject_Male:
+class RealisticPromptSubjectMale:
     def __init__(self):
         pass
 
@@ -3479,7 +3479,7 @@ class CR_Pony_Subject_Male:
         clothing_for_gen, color_for_gen = _apply_color_material(
             clothing, clothing_color, material, seed, clothing_pool=CLOTHING
         )
-        gen = CR_Pony_Subject()
+        gen = RealisticPromptSubject()
         return gen.generate_subject(
             seed=seed, gender="male", age=age, ethnicity=ethnicity,
             body_type=body_type, skin_texture=skin_texture,
@@ -4880,7 +4880,7 @@ CUSTOM_REFERENCE_TARGETS = [
 ]
 
 
-class CR_Pony_Master:
+class RealisticPromptMaster:
     def __init__(self):
         pass
 
@@ -5662,13 +5662,13 @@ class CR_Pony_Master:
 
 
 NODE_CLASS_MAPPINGS = {
-    "CR_Pony_Master": CR_Pony_Master,
-    "CR_Pony_Subject_Female": CR_Pony_Subject_Female,
-    "CR_Pony_Subject_Male": CR_Pony_Subject_Male,
+    "RealisticPromptMaster": RealisticPromptMaster,
+    "RealisticPromptSubjectFemale": RealisticPromptSubjectFemale,
+    "RealisticPromptSubjectMale": RealisticPromptSubjectMale,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "CR_Pony_Master": "Realistic Master Prompt",
-    "CR_Pony_Subject_Female": "Realistic Female Subject",
-    "CR_Pony_Subject_Male": "Realistic Male Subject",
+    "RealisticPromptMaster": "Realistic Master Prompt",
+    "RealisticPromptSubjectFemale": "Realistic Female Subject",
+    "RealisticPromptSubjectMale": "Realistic Male Subject",
 }

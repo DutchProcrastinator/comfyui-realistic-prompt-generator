@@ -18,7 +18,7 @@ Before concluding any task or when asked for a handoff:
 4. **Update `DECISIONS.md`:** Log any non-obvious technical or architectural choices as `[YYYY-MM-DD] Decision — Reason`.
 
 ## Coding Standards
-- **Workflow compatibility:** Never rename internal ComfyUI node IDs (`CR_Pony_Master`, `CR_Pony_Subject_Female`, `CR_Pony_Subject_Male`) or break existing input/output sockets without documenting a migration in `DECISIONS.md`.
+- **Workflow compatibility:** Never rename internal ComfyUI node IDs (`RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale`) or break existing input/output sockets without documenting a migration in `DECISIONS.md`.
 - **Lazy ML dependencies:** Keep `torch`, `PIL`, and `numpy` imported lazily inside image-loading functions (`_load_image_tensor`, `_blank_image_tensor`) so `nodes.py` stays importable in pure Python environments.
 - **Determinism:** Use seeded `random.Random(seed)` / `get_smart_random(...)` for all `"Random"` selections; never rely on global `random` state.
 - **Prompt hygiene:**
@@ -38,6 +38,6 @@ Before concluding any task or when asked for a handoff:
 - **Verify before updating `TASKS.md` or committing:**
   ```bash
   python3 -m py_compile __init__.py nodes.py
-  python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert set(m.NODE_CLASS_MAPPINGS)=={'CR_Pony_Master','CR_Pony_Subject_Female','CR_Pony_Subject_Male'}"
+  python3 -c "import importlib.util; s=importlib.util.spec_from_file_location('m','__init__.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert set(m.NODE_CLASS_MAPPINGS)=={'RealisticPromptMaster','RealisticPromptSubjectFemale','RealisticPromptSubjectMale'}"
   ```
 - Run any project test suite (e.g., `pytest` / `python3 -m unittest`) if tests exist before marking work complete.

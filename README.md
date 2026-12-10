@@ -8,9 +8,9 @@ Category: **Realistic Prompt Generator**
 
 | Node | Internal ID | Role |
 |------|-------------|------|
-| **Realistic Master Prompt** | `CR_Pony_Master` | Scene + up to 4 subjects → positive & negative prompts, plus optional reference images. Choose **flux** or **pony** style. |
-| **Realistic Female Subject** | `CR_Pony_Subject_Female` | Female subject (body, hair, clothing, material, expression, etc.) |
-| **Realistic Male Subject** | `CR_Pony_Subject_Male` | Male subject |
+| **Realistic Master Prompt** | `RealisticPromptMaster` | Scene + up to 4 subjects → positive & negative prompts, plus optional reference images. Choose **flux** or **pony** style. |
+| **Realistic Female Subject** | `RealisticPromptSubjectFemale` | Female subject (body, hair, clothing, material, expression, etc.) |
+| **Realistic Male Subject** | `RealisticPromptSubjectMale` | Male subject |
 
 ## Flux vs Pony (`prompt_style`)
 
