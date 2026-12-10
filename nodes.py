@@ -4946,17 +4946,17 @@ class RealisticPromptMaster:
             }
         }
 
-    # image_1..image_4 = ordered slots matching prompt "image 1".."image 4".
+    # image_1..image_4 = ordered Flux-only reference slots matching prompt "image 1".."image 4".
     # Wire these once into TextEncoder / reference inputs; no re-patching when toggles change.
-    # Named outputs remain for debug previews.
     RETURN_TYPES = ("STRING", "STRING", "INT",
-                    "IMAGE", "IMAGE", "IMAGE", "IMAGE",
-                    "IMAGE", "IMAGE", "IMAGE", "IMAGE",
-                    "STRING")
-    RETURN_NAMES = ("positive_prompt", "negative_prompt", "image_count",
-                    "image_1", "image_2", "image_3", "image_4",
-                    "subject_1_image", "subject_2_image", "toy_image", "facial_image",
-                    "images_used")
+                    "IMAGE", "IMAGE", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("positive_prompt",
+                    "negative_prompt (pony only)",
+                    "image_count (flux only)",
+                    "image_1 (flux only)",
+                    "image_2 (flux only)",
+                    "image_3 (flux only)",
+                    "image_4 (flux only)")
     FUNCTION = "generate_master"
     CATEGORY = "Realistic Prompt Generator"
 
@@ -5038,9 +5038,6 @@ class RealisticPromptMaster:
             subjects[1] = _apply_body_category_to_subject(subjects[1], cat2)
             print(f"[RealisticPrompt] subject_2 body category '{cat2}' -> forced body/breast on subject text")
 
-        subject_1_img = _blank_image_tensor()
-        subject_2_img = _blank_image_tensor()
-
         def _subject_folder_for(idx, category):
             subj_text = subjects[idx] if idx < len(subjects) else ""
             gender = _gender_word_from_subject(subj_text) if subj_text else "woman"
@@ -5051,10 +5048,9 @@ class RealisticPromptMaster:
 
         if 1 in custom_subject:
             c_img, c_label = custom_subject[1]
-            subject_1_img = c_img
             slot_tensors[1] = c_img
-            used_log.append(f"slot 1 / subject_1_image [subject 1]: ({c_label} — directory skipped)")
-            print(f"[RealisticPrompt] subject_1_image overridden by {c_label}")
+            used_log.append(f"slot 1 [subject 1]: ({c_label} — directory skipped)")
+            print(f"[RealisticPrompt] slot 1 overridden by {c_label}")
         elif cat1:
             folder_key = _subject_folder_for(0, cat1)
             print(f"[RealisticPrompt] subject_1_random -> folder key '{folder_key}'")
@@ -5062,19 +5058,17 @@ class RealisticPromptMaster:
             p = _pick_random_image(folder, seed + 51)
             loaded = _load_image_tensor(p) if p else None
             if loaded is not None:
-                subject_1_img = loaded
                 slot_tensors[1] = loaded
-                used_log.append(f"slot 1 / subject_1_image [{folder_key}]: {p}")
+                used_log.append(f"slot 1 [{folder_key}]: {p}")
             else:
-                used_log.append(f"slot 1 / subject_1_image [{folder_key}]: (none — folder empty or missing: {folder})")
-                print(f"[RealisticPrompt] subject_1_image is blank — put images in images/{folder_key}/")
+                used_log.append(f"slot 1 [{folder_key}]: (none — folder empty or missing: {folder})")
+                print(f"[RealisticPrompt] slot 1 is blank — put images in images/{folder_key}/")
 
         if 2 in custom_subject:
             c_img, c_label = custom_subject[2]
-            subject_2_img = c_img
             slot_tensors[2] = c_img
-            used_log.append(f"slot 2 / subject_2_image [subject 2]: ({c_label} — directory skipped)")
-            print(f"[RealisticPrompt] subject_2_image overridden by {c_label}")
+            used_log.append(f"slot 2 [subject 2]: ({c_label} — directory skipped)")
+            print(f"[RealisticPrompt] slot 2 overridden by {c_label}")
         elif cat2:
             folder_key = _subject_folder_for(1, cat2)
             print(f"[RealisticPrompt] subject_2_random -> folder key '{folder_key}'")
@@ -5082,12 +5076,11 @@ class RealisticPromptMaster:
             p = _pick_random_image(folder, seed + 52)
             loaded = _load_image_tensor(p) if p else None
             if loaded is not None:
-                subject_2_img = loaded
                 slot_tensors[2] = loaded
-                used_log.append(f"slot 2 / subject_2_image [{folder_key}]: {p}")
+                used_log.append(f"slot 2 [{folder_key}]: {p}")
             else:
-                used_log.append(f"slot 2 / subject_2_image [{folder_key}]: (none — folder empty or missing: {folder})")
-                print(f"[RealisticPrompt] subject_2_image is blank — put images in images/{folder_key}/")
+                used_log.append(f"slot 2 [{folder_key}]: (none — folder empty or missing: {folder})")
+                print(f"[RealisticPrompt] slot 2 is blank — put images in images/{folder_key}/")
 
         ref_lines = _build_subject_ref_lines(subjects, use_flags, keep_face_hair)
         if (cat1 or 1 in custom_subject) and use_flags[0]:
@@ -5112,18 +5105,14 @@ class RealisticPromptMaster:
                 triggers.append(tgt_word)
                 detected_toy_folders.add(folder_name)
 
-        toy_img = _blank_image_tensor()
-        # Prefer loading the first trigger's image (Comfy has one toy_image output for now)
         for ti, word in enumerate(triggers):
             toy_slot = n_subject_slots + 1 + ti
             folder_name = _TOY_TRIGGER_FOLDERS.get(word, word.replace(" ", "_"))
             if folder_name in custom_toy:
                 tgt_word, c_img, c_label = custom_toy[folder_name]
                 slot_tensors[toy_slot] = c_img
-                if ti == 0:
-                    toy_img = c_img
-                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: ({c_label} — directory skipped)")
-                print(f"[RealisticPrompt] toy_image [{folder_name}] overridden by {c_label}")
+                used_log.append(f"slot {toy_slot} [{folder_name}]: ({c_label} — directory skipped)")
+                print(f"[RealisticPrompt] slot {toy_slot} [{folder_name}] overridden by {c_label}")
                 display = tgt_word.replace("_", " ")
                 hint = _TOY_PART_HINTS.get(tgt_word, _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom"))
             else:
@@ -5132,12 +5121,10 @@ class RealisticPromptMaster:
                 loaded = _load_image_tensor(path) if path else None
                 if loaded is not None:
                     slot_tensors[toy_slot] = loaded
-                    if ti == 0:
-                        toy_img = loaded
                 if path:
-                    used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: {path}")
+                    used_log.append(f"slot {toy_slot} [{folder_name}]: {path}")
                 else:
-                    used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: (none — folder empty or missing: {folder})")
+                    used_log.append(f"slot {toy_slot} [{folder_name}]: (none — folder empty or missing: {folder})")
                 display = word.replace("_", " ")
                 hint = _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom")
             # Keep toy refs concise — Flux weights early tokens; use per-toy orientation hints
@@ -5199,7 +5186,6 @@ class RealisticPromptMaster:
             "do not copy the hair, face, facial expression, clothes, or body from image {slot}; "
             "keep the subject's own hair, face, facial expression, clothes, and body {source_clause}."
         )
-        facial_img = _blank_image_tensor()
         n_facial = 0
         fr = (facial_reference or "None").strip().lower()
         if fr in ("none", "null", "", "false", "0") and custom_facial:
@@ -5219,21 +5205,19 @@ class RealisticPromptMaster:
                 facial_slot = n_subject_slots + len(triggers) + 1
                 if fr in custom_facial:
                     c_img, c_label = custom_facial[fr]
-                    facial_img = c_img
                     slot_tensors[facial_slot] = c_img
-                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: ({c_label} — directory skipped)")
-                    print(f"[RealisticPrompt] facial_image [{fr}] overridden by {c_label}")
+                    used_log.append(f"slot {facial_slot} [{folder_name} / {fr}]: ({c_label} — directory skipped)")
+                    print(f"[RealisticPrompt] slot {facial_slot} [{fr}] overridden by {c_label}")
                 else:
                     folder = _resolve_images_dir(folder_name, create=True)
                     path = _pick_random_image(folder, seed + 777)
                     loaded = _load_image_tensor(path) if path else None
                     if loaded is not None:
-                        facial_img = loaded
                         slot_tensors[facial_slot] = loaded
                     if path:
-                        used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: {path}")
+                        used_log.append(f"slot {facial_slot} [{folder_name} / {fr}]: {path}")
                     else:
-                        used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
+                        used_log.append(f"slot {facial_slot} [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
                 active_subject_slots = [i + 1 for i, flag in enumerate(use_flags) if flag and i < max(len(subjects), 3)]
                 if len(active_subject_slots) == 1:
                     source_clause = f"from the prompt and image {active_subject_slots[0]}"
@@ -5270,8 +5254,6 @@ class RealisticPromptMaster:
         return (
             positive, int(image_count),
             image_1, image_2, image_3, image_4,
-            subject_1_img, subject_2_img, toy_img, facial_img,
-            images_used,
         )
 
 
@@ -5490,12 +5472,9 @@ class RealisticPromptMaster:
             # Body-category text overrides still applied earlier; image loading is Flux-only.
             blank = _blank_image_tensor()
             image_count = 0
-            images_used = "image_count=0\n(pony mode: reference images disabled)"
             return (
                 positive, neg, image_count,
                 blank, blank, blank, blank,
-                blank, blank, blank, blank,
-                images_used,
             )
 
         # ===== FLUX MODE (natural prose, subject-forward) =====
@@ -5647,7 +5626,7 @@ class RealisticPromptMaster:
         # Flux ignores negatives; keep empty so Comfy graphs still wire cleanly.
         # Pony mode still uses a real negative list above.
         neg = ""
-        positive, image_count, image_1, image_2, image_3, image_4, subject_1_img, subject_2_img, toy_img, facial_img, images_used = self._apply_image_refs(
+        positive, image_count, image_1, image_2, image_3, image_4 = self._apply_image_refs(
             positive, subjects, seed,
             use_image_1, use_image_2, use_image_3, keep_face_hair,
             facial_reference=facial_reference,
@@ -5655,7 +5634,7 @@ class RealisticPromptMaster:
             user_custom_reference=user_custom_reference, custom_reference_target=custom_reference_target,
             user_custom_reference_2=user_custom_reference_2, custom_reference_target_2=custom_reference_target_2,
         )
-        return (positive, neg, image_count, image_1, image_2, image_3, image_4, subject_1_img, subject_2_img, toy_img, facial_img, images_used)
+        return (positive, neg, image_count, image_1, image_2, image_3, image_4)
 
 
 # --- MAPPINGS ---
