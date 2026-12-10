@@ -4942,22 +4942,29 @@ class RealisticPromptMaster:
                 "custom_reference_target": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
                 "user_custom_reference_2": ("IMAGE",),
                 "custom_reference_target_2": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
+                "user_custom_reference_3": ("IMAGE",),
+                "custom_reference_target_3": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
+                "user_custom_reference_4": ("IMAGE",),
+                "custom_reference_target_4": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
+                "user_custom_reference_5": ("IMAGE",),
+                "custom_reference_target_5": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
                 # Extra
                 "extra_text": ("STRING", {"multiline": True, "default": "", "dynamicPrompts": False}),
             }
         }
 
-    # image_1..image_4 = ordered Flux-only reference slots matching prompt "image 1".."image 4".
+    # image_1..image_5 = ordered Flux-only reference slots matching prompt "image 1".."image 5".
     # Wire these once into TextEncoder / reference inputs; no re-patching when toggles change.
     RETURN_TYPES = ("STRING", "STRING", "INT",
-                    "IMAGE", "IMAGE", "IMAGE", "IMAGE")
+                    "IMAGE", "IMAGE", "IMAGE", "IMAGE", "IMAGE")
     RETURN_NAMES = ("positive_prompt",
                     "negative_prompt (pony only)",
                     "images_used (flux only)",
                     "image_1 (flux only)",
                     "image_2 (flux only)",
                     "image_3 (flux only)",
-                    "image_4 (flux only)")
+                    "image_4 (flux only)",
+                    "image_5 (flux only)")
     FUNCTION = "generate_master"
     CATEGORY = "Realistic Prompt Generator"
 
@@ -4965,8 +4972,7 @@ class RealisticPromptMaster:
                           use_image_1, use_image_2, use_image_3, keep_face_hair,
                           facial_reference=False,
                           subject_1_random="None", subject_2_random="None",
-                          user_custom_reference=None, custom_reference_target="None",
-                          user_custom_reference_2=None, custom_reference_target_2="None"):
+                          custom_refs=None):
         """Append subject/toy/facial image instructions.
 
         subject_N_random is a body-category dropdown:
@@ -4974,8 +4980,9 @@ class RealisticPromptMaster:
         When set, loads from images/random_girl/<cat>/ (or random_man/<cat>/)
         and rewrites that subject's body_type + breast_size to match the category.
 
-        user_custom_reference (+ _2) with custom_reference_target (+ _2) replaces
-        directory lookup for the selected trigger word, using ONLY the provided image.
+        custom_refs: list of (image_tensor, target_word, label) built from
+        user_custom_reference[_2.._5] / custom_reference_target[_2.._5]. Each replaces
+        directory lookup for its selected trigger word, using ONLY the provided image.
         """
         subjects = list(subjects or [])
         use_flags = [bool(use_image_1), bool(use_image_2), bool(use_image_3)]
@@ -4994,10 +5001,7 @@ class RealisticPromptMaster:
         custom_subject = {}  # {1|2: (tensor, label)}
         custom_toy = {}      # {folder_name: (trigger_word, tensor, label)}
         custom_facial = {}   # {facial_key: (tensor, label)}
-        for img_in, tgt_in, label in (
-            (user_custom_reference, custom_reference_target, "user_custom_reference"),
-            (user_custom_reference_2, custom_reference_target_2, "user_custom_reference_2"),
-        ):
+        for img_in, tgt_in, label in (custom_refs or []):
             tgt = (tgt_in or "None").strip().lower()
             if img_in is None or not tgt or tgt == "none":
                 continue
@@ -5251,10 +5255,11 @@ class RealisticPromptMaster:
         image_2 = slot_tensors.get(2, blank)
         image_3 = slot_tensors.get(3, blank)
         image_4 = slot_tensors.get(4, blank)
+        image_5 = slot_tensors.get(5, blank)
 
         return (
             positive, int(image_count),
-            image_1, image_2, image_3, image_4,
+            image_1, image_2, image_3, image_4, image_5,
         )
 
 
@@ -5274,6 +5279,9 @@ class RealisticPromptMaster:
                        facial_reference="None",
                        user_custom_reference=None, custom_reference_target="None",
                        user_custom_reference_2=None, custom_reference_target_2="None",
+                       user_custom_reference_3=None, custom_reference_target_3="None",
+                       user_custom_reference_4=None, custom_reference_target_4="None",
+                       user_custom_reference_5=None, custom_reference_target_5="None",
                        subject_1=None, subject_2=None, subject_3=None, subject_4=None,
                        extra_text=""):
 
@@ -5478,11 +5486,11 @@ class RealisticPromptMaster:
                     "mode": ["pony"],
                     "negative_active": [True],
                     "image_count": [0],
-                    "active_images": [False, False, False, False],
+                    "active_images": [False, False, False, False, False],
                 },
                 "result": (
                     positive, neg, image_count,
-                    blank, blank, blank, blank,
+                    blank, blank, blank, blank, blank,
                 ),
             }
 
@@ -5635,15 +5643,21 @@ class RealisticPromptMaster:
         # Flux ignores negatives; keep empty so Comfy graphs still wire cleanly.
         # Pony mode still uses a real negative list above.
         neg = ""
-        positive, image_count, image_1, image_2, image_3, image_4 = self._apply_image_refs(
+        custom_refs = [
+            (user_custom_reference, custom_reference_target, "user_custom_reference"),
+            (user_custom_reference_2, custom_reference_target_2, "user_custom_reference_2"),
+            (user_custom_reference_3, custom_reference_target_3, "user_custom_reference_3"),
+            (user_custom_reference_4, custom_reference_target_4, "user_custom_reference_4"),
+            (user_custom_reference_5, custom_reference_target_5, "user_custom_reference_5"),
+        ]
+        positive, image_count, image_1, image_2, image_3, image_4, image_5 = self._apply_image_refs(
             positive, subjects, seed,
             use_image_1, use_image_2, use_image_3, keep_face_hair,
             facial_reference=facial_reference,
             subject_1_random=subject_1_random, subject_2_random=subject_2_random,
-            user_custom_reference=user_custom_reference, custom_reference_target=custom_reference_target,
-            user_custom_reference_2=user_custom_reference_2, custom_reference_target_2=custom_reference_target_2,
+            custom_refs=custom_refs,
         )
-        active_images = [i < image_count for i in range(4)]
+        active_images = [i < image_count for i in range(5)]
         return {
             "ui": {
                 "mode": ["flux"],
@@ -5651,36 +5665,8 @@ class RealisticPromptMaster:
                 "image_count": [int(image_count)],
                 "active_images": active_images,
             },
-            "result": (positive, neg, image_count, image_1, image_2, image_3, image_4),
+            "result": (positive, neg, image_count, image_1, image_2, image_3, image_4, image_5),
         }
-
-
-def _scale_samples_to_megapixels(samples, megapixels, method="lanczos", divisible_by=16):
-    """Downscale an NCHW tensor toward `megapixels` (never upscales), snapping to `divisible_by`."""
-    import comfy.utils
-
-    if megapixels <= 0:
-        return samples
-    height, width = int(samples.shape[2]), int(samples.shape[3])
-    target_total = megapixels * 1_000_000
-    if width * height <= target_total:
-        new_w, new_h = width, height
-    else:
-        scale_by = math.sqrt(target_total / (width * height))
-        new_w, new_h = width * scale_by, height * scale_by
-    div = max(1, int(divisible_by))
-    new_w = max(div, int(round(new_w / div)) * div)
-    new_h = max(div, int(round(new_h / div)) * div)
-    if new_w == width and new_h == height:
-        return samples
-    return comfy.utils.common_upscale(samples, new_w, new_h, method, "disabled")
-
-
-def _auto_reference_megapixels(vae_megapixels, active_count, total_budget):
-    """Per-image VAE megapixels: capped by vae_megapixels and by total_budget / active_count."""
-    if vae_megapixels <= 0 or total_budget <= 0 or active_count <= 0:
-        return vae_megapixels
-    return min(vae_megapixels, total_budget / active_count)
 
 
 class RealisticPromptReferenceEncode:
@@ -5689,9 +5675,6 @@ class RealisticPromptReferenceEncode:
     Processes up to `max_images_allowed` (0-5) reference images in slot order, skipping
     unused placeholder slots cleanly. Supports both Vision-Language (Qwen-VL) image tokens
     when `vl_megapixels > 0` and VAE `reference_latents` when `vae` is connected.
-    Reference images are downscaled before VAE encoding (`vae_megapixels`), and the
-    per-image size shrinks automatically as more references are active
-    (`auto_total_megapixels` budget), so no separate scale nodes are needed.
     """
 
     @classmethod
@@ -5699,7 +5682,7 @@ class RealisticPromptReferenceEncode:
         return {
             "required": {
                 "clip": ("CLIP",),
-                "prompt": ("STRING", {"forceInput": True}),
+                "prompt": ("STRING", {"multiline": True, "dynamicPrompts": True}),
                 "vl_megapixels": ("FLOAT", {
                     "default": 0.50,
                     "min": 0.0,
@@ -5713,27 +5696,8 @@ class RealisticPromptReferenceEncode:
                     "min": 0,
                     "max": 5,
                     "step": 1,
-                    "forceInput": True,
-                    "tooltip": "Maximum number of reference images to encode (0-5). Wire Master's 'images_used (flux only)' output here.",
+                    "tooltip": "Maximum number of reference images to encode (0-5). Wire Master's 'image_count (flux only)' output here.",
                 }),
-                "vae_megapixels": ("FLOAT", {
-                    "default": 1.00,
-                    "min": 0.0,
-                    "max": 4.0,
-                    "step": 0.01,
-                    "display": "number",
-                    "tooltip": "Max megapixels per reference image before VAE encoding (downscale only). 0 disables scaling.",
-                }),
-                "auto_total_megapixels": ("FLOAT", {
-                    "default": 2.00,
-                    "min": 0.0,
-                    "max": 16.0,
-                    "step": 0.05,
-                    "display": "number",
-                    "tooltip": "Total reference megapixel budget shared by all active images. Per-image size = min(vae_megapixels, budget / active images). 0 disables auto-adjust.",
-                }),
-                "upscale_method": (["lanczos", "area", "bicubic", "bilinear", "nearest-exact"], {"default": "lanczos"}),
-                "divisible_by": (["8", "16", "32", "64"], {"default": "16"}),
             },
             "optional": {
                 "vae": ("VAE",),
@@ -5750,9 +5714,7 @@ class RealisticPromptReferenceEncode:
     FUNCTION = "encode"
     CATEGORY = "Realistic Prompt Generator"
 
-    def encode(self, clip, prompt, vl_megapixels=0.50, max_images_allowed=3,
-               vae_megapixels=1.00, auto_total_megapixels=2.00,
-               upscale_method="lanczos", divisible_by="16", vae=None,
+    def encode(self, clip, prompt, vl_megapixels=0.50, max_images_allowed=3, vae=None,
                image_1=None, image_2=None, image_3=None, image_4=None, image_5=None):
         import comfy.utils
         import node_helpers
@@ -5760,8 +5722,6 @@ class RealisticPromptReferenceEncode:
         max_images_allowed = max(0, min(5, int(max_images_allowed)))
         images = [image_1, image_2, image_3, image_4, image_5]
         active_images = [False, False, False, False, False]
-        active_count = sum(1 for img in images[:max_images_allowed] if img is not None)
-        vae_mp_each = _auto_reference_megapixels(float(vae_megapixels), active_count, float(auto_total_megapixels))
 
         ref_latents = []
         images_vl = []
@@ -5793,8 +5753,7 @@ class RealisticPromptReferenceEncode:
                 image_prompt += f"Picture {i + 1}: <|vision_start|><|image_pad|><|vision_end|>"
 
             if vae is not None:
-                vae_samples = _scale_samples_to_megapixels(samples, vae_mp_each, upscale_method, int(divisible_by))
-                ref_latents.append(vae.encode(vae_samples.movedim(1, -1)[:, :, :, :3]))
+                ref_latents.append(vae.encode(samples.movedim(1, -1)[:, :, :, :3]))
 
         if not vl_disabled and images_vl:
             tokens = clip.tokenize(
@@ -5818,13 +5777,12 @@ class RealisticPromptReferenceEncode:
                 append=True,
             )
 
-        print(f"[RealisticPrompt] reference_encode active_images={active_images} (max={max_images_allowed}, vl_mp={vl_megapixels}, vae_mp_each={vae_mp_each:.2f})")
+        print(f"[RealisticPrompt] reference_encode active_images={active_images} (max={max_images_allowed}, vl_mp={vl_megapixels})")
         return {
             "ui": {
                 "active_images": active_images,
                 "max_images_allowed": [max_images_allowed],
                 "encoded_count": [sum(active_images)],
-                "vae_megapixels_each": [round(vae_mp_each, 3)],
             },
             "result": (conditioning,),
         }

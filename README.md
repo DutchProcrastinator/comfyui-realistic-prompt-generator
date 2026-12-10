@@ -39,7 +39,7 @@ Match subject `prompt_style` to the master for best results (Flux subjects + Flu
 2. Wire into Master **subject_1** (and 2–4 if needed)
 3. Master: set `prompt_style`, location, lighting, camera, optional angle/framing
 4. **Pony mode:** Connect Master `positive_prompt` and `negative_prompt (pony only)` to your CLIP Text Encode nodes.
-5. **Flux / Edit mode with reference images:** Wire Master `positive_prompt` → `prompt`, `images_used (flux only)` → `max_images_allowed`, and `image_1`–`image_4 (flux only)` → `image_1`–`image_4` on **Realistic Reference Encode** (with `clip` and `vae`). No separate image-scale nodes are needed: the encoder downscales references itself (`vae_megapixels`, default 1.0 MP per image, snapped to `divisible_by`) and automatically shrinks each reference as more are active (`auto_total_megapixels`, default 2.0 MP shared, e.g. 1 MP each for 1–2 refs, 0.5 MP each for 4). Set your output size with an Empty Flux 2 Latent (e.g. 1024×1024).
+5. **Flux / Edit mode with reference images:** Wire Master `positive_prompt` → `prompt`, `images_used (flux only)` → `max_images_allowed`, and `image_1`–`image_5 (flux only)` → `image_1`–`image_5` on **Realistic Reference Encode** (with `clip` and `vae`). No separate image-scale nodes are needed: the encoder downscales references itself (`vae_megapixels`, default 1.0 MP per image, snapped to `divisible_by`) and automatically shrinks each reference as more are active (`auto_total_megapixels`, default 2.0 MP shared, e.g. 1 MP each for 1–2 refs, 0.5 MP each for 4). Set your output size with an Empty Flux 2 Latent (e.g. 1024×1024).
 
 Live status orbs on **Realistic Master Prompt** and **Realistic Reference Encode** light up **green** for slots actively used during generation and **red** for inactive/skipped slots.
 
@@ -68,7 +68,7 @@ ComfyUI/custom_nodes/comfyui-realistic-prompt-generator/images/
 
 The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). Placeholder files keep the reference folders in this repository; image files themselves are ignored by Git, so your personal images stay on your machine and are not included when you push changes.
 
-You can also bypass the local `images/` directories for any reference trigger by wiring a ComfyUI `Load Image` node into **Master**'s `user_custom_reference` (and optional `user_custom_reference_2`) input and selecting which trigger word it replaces in `custom_reference_target` (`dildo`, `dragon dildo`, `vibrator`, `butt plug`, `facial`, `cum in mouth`, `subject 1`, etc.). When set, the node skips disk lookup for that trigger and uses only your supplied image.
+You can also bypass the local `images/` directories for any reference trigger by wiring a ComfyUI `Load Image` node into **Master**'s `user_custom_reference` … `user_custom_reference_5` inputs (up to 5) and selecting which trigger word each replaces in its matching `custom_reference_target` … `custom_reference_target_5` (`dildo`, `dragon dildo`, `vibrator`, `butt plug`, `facial`, `cum in mouth`, `subject 1`, etc.). When set, the node skips disk lookup for that trigger and uses only your supplied image.
 
 For help finding and filtering candidate images, see [ReferenceFinder](https://github.com/DutchProcrastinator/ReferenceFinder), a local CLI tool that saves results into a folder named for your query. Copy any images you have permission to use into the matching reference folder above.
 

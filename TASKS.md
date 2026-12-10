@@ -12,6 +12,7 @@
 - None currently tracked.
 
 ## Recently Completed
+- `[2026-12-10]` Added `image_5 (flux only)` output and `user_custom_reference_3`–`_5` (+ targets) on Master; orbs cover slot 5.
 - `[2026-12-10]` Added built-in reference scaling + automatic per-image budget to `RealisticPromptReferenceEncode`, made `prompt`/`max_images_allowed` `forceInput` sockets, renamed Master output to `images_used (flux only)`.
 - `[2026-12-10]` `1576549` — Added `RealisticPromptReferenceEncode` node, `WEB_DIRECTORY = "./web"`, and live green/red status orbs.
 - `[2026-12-10]` `659e113` — Removed debug outputs from `RealisticPromptMaster` and labeled Pony/Flux-only outputs.

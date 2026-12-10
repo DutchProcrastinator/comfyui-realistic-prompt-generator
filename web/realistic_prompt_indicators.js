@@ -5,6 +5,7 @@ const MASTER_IMAGE_OUTPUTS = [
     "image_2 (flux only)",
     "image_3 (flux only)",
     "image_4 (flux only)",
+    "image_5 (flux only)",
 ];
 const MASTER_NEG_OUTPUT = "negative_prompt (pony only)";
 const ENCODER_IMAGE_INPUTS = ["image_1", "image_2", "image_3", "image_4", "image_5"];
