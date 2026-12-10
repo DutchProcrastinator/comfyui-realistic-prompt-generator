@@ -91,6 +91,7 @@ comfyui-realistic-prompt-generator/
 ├── __init__.py       # ComfyUI entrypoint; loads nodes.py dynamically and exports node mappings
 ├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 3 ComfyUI node classes
 ├── pyproject.toml    # Package and ComfyUI registry metadata ([tool.comfy])
+├── LICENSE           # MIT License
 ├── images/           # Local-only reference image folders tracked via .gitkeep (image files are gitignored)
 │   ├── random_girl/  # Body-type subfolders (thin, fit, chubby, obese) for female reference images
 │   ├── random_man/   # Body-type subfolders (thin, fit, chubby, obese) for male reference images

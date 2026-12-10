@@ -3,6 +3,7 @@ name = "comfyui-realistic-prompt-generator"
 version = "1.0.0"
 description = "ComfyUI custom nodes for building natural-language Flux and tag-based Pony prompts. Built upon Cyber-Realistic-Pony-Prompt-Generator by singulainthony."
 readme = "README.md"
+license = { file = "LICENSE" }
 authors = [
     { name = "DutchProcrastinator" }
 ]
