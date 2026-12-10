@@ -64,6 +64,8 @@ ComfyUI/custom_nodes/comfyui-realistic-prompt-generator/images/
 
 The node looks for images in the folder matching the selected reference type (for example, `random_girl/fit/` for a fit subject or `vibrator/` for a vibrator reference). Placeholder files keep the reference folders in this repository; image files themselves are ignored by Git, so your personal images stay on your machine and are not included when you push changes.
 
+You can also bypass the local `images/` directories for any reference trigger by wiring a ComfyUI `Load Image` node into **Master**'s `user_custom_reference` (and optional `user_custom_reference_2`) input and selecting which trigger word it replaces in `custom_reference_target` (`dildo`, `dragon dildo`, `vibrator`, `butt plug`, `facial`, `cum in mouth`, `subject 1`, etc.). When set, the node skips disk lookup for that trigger and uses only your supplied image.
+
 For help finding and filtering candidate images, see [ReferenceFinder](https://github.com/DutchProcrastinator/ReferenceFinder), a local CLI tool that saves results into a folder named for your query. Copy any images you have permission to use into the matching reference folder above.
 
 ## Install & Quick Verification

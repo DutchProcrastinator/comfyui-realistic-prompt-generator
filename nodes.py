@@ -486,6 +486,9 @@ SOLO_NSFW_PONY = {
     "squeezing own breasts": "grabbing own breasts",
     "playing with nipples": "nipple tweak",
     "panties wedged between pussy, looking over her shoulder": "wedgie, panties aside, looking back, from behind",
+    "peeing while squatted": "peeing, squatting, spread legs",
+    "standing pee": "peeing, standing",
+    "spread legs pee": "peeing, spread legs",
     "ahegao from pleasure": "ahegao",
 }
 
@@ -609,6 +612,7 @@ SOLO_NSFW = [
     "spreading pussy", "spreading ass", "showing off", "posing provocatively",
     "self groping", "squeezing own breasts", "playing with nipples",
     "panties wedged between pussy, looking over her shoulder",
+    "peeing while squatted", "standing pee", "spread legs pee",
     "orgasm", "squirting", "cumming", "ahegao from pleasure"
 ]
 
@@ -917,6 +921,7 @@ SEX_ACT_FOURSOME_DETAILED = [
 SEX_ACT_SOLO_SHORT = [
     "masturbation", "using vibrator", "riding dildo", "sex with dildo", "butt plug", "anal beads",
     "teasing", "squirting", "orgasm", "groping breasts",
+    "peeing while squatted", "standing pee", "spread legs pee",
     "panties wedged between pussy, looking over her shoulder",
 ]
 SEX_ACT_SOLO_DETAILED = [
@@ -928,6 +933,12 @@ SEX_ACT_SOLO_DETAILED = [
      "vibrator, masturbation, arched back"),
     ("a woman looking back over her shoulder with panties wedged between her pussy lips",
      "panties, cameltoe, looking back, over shoulder"),
+    ("a woman squatting low with her knees spread wide and peeing onto the floor, stream of urine clearly visible",
+     "peeing, squatting, spread legs, puddle"),
+    ("a woman standing with her legs parted and peeing, stream of urine flowing down between her thighs",
+     "peeing, standing, puddle"),
+    ("a woman lying back with her legs spread wide open and peeing, stream of urine flowing between her thighs",
+     "peeing, spread legs, lying on back"),
 ]
 
 
@@ -950,6 +961,12 @@ for _grp in (SEX_ACT_LESBIAN_DETAILED, SEX_ACT_GAY_DETAILED, SEX_ACT_STRAIGHT_DE
             DETAILED_SEX_ACTS.append(_d)
 DETAILED_SEX_ACT_NAMES = {d for d, _ in DETAILED_SEX_ACTS}
 DETAILED_SEX_ACTS_PONY = {d: t for d, t in DETAILED_SEX_ACTS}
+DETAILED_SEX_ACTS_PONY.update({
+    "panties wedged between pussy, looking over her shoulder": "wedgie, panties aside, looking back, from behind",
+    "peeing while squatted": "peeing, squatting, spread legs",
+    "standing pee": "peeing, standing",
+    "spread legs pee": "peeing, spread legs",
+})
 
 SEX_POSITIONS = [
     "None", "Random",
@@ -2562,6 +2579,71 @@ LEWD_FOCUS_PONY = {
     "presenting body": "presenting, presenting ass",
 }
 
+CLOTHING_STATE_PONY = {
+    "slightly disheveled": "disheveled",
+    "clothes pulled aside": "clothes aside",
+    "breasts out": "breasts out, topless",
+    "pants pulled down": "pants down",
+    "skirt hiked up": "skirt lift",
+    "soaked clothes": "wet clothes",
+    "see-through wet clothes": "wet clothes, see-through",
+    "clothes around ankles": "clothes down",
+}
+
+AROUSAL_PONY = {
+    "lightly flushed": "light blush",
+    "flushed cheeks": "blush",
+    "flushed with arousal": "blush, aroused",
+    "trembling slightly": "trembling",
+    "very aroused": "aroused, heavy breathing",
+    "on the edge": "orgasm, aroused",
+    "post-orgasm glow": "afterglow",
+}
+
+SKIN_SHEEN_PONY = {
+    "light sweat": "sweat",
+    "glistening sweat": "sweat, shiny skin",
+    "body oil": "oiled skin, shiny skin",
+    "lotion sheen": "shiny skin",
+    "water droplets on skin": "wet, water droplets",
+    "rain-soaked skin": "wet, rain",
+    "oiled body": "oiled skin, shiny skin",
+}
+
+GENITAL_VISIBILITY_PONY = {
+    "outline visible": "cameltoe",
+    "partially visible": "pussy peek",
+    "visible through fabric": "see-through",
+    "exposed": "pussy, nude",
+    "spread": "spread pussy",
+}
+
+VIEWER_RELATION_PONY = {
+    "seductive eye contact": "seductive, looking at viewer",
+    "bedroom eyes at viewer": "bedroom eyes, looking at viewer",
+    "inviting the viewer": "inviting, looking at viewer",
+    "presenting to viewer": "presenting, looking at viewer",
+    "caught by viewer": "caught, looking at viewer",
+    "from viewer's POV": "pov",
+    "reaching toward viewer": "reaching towards viewer",
+    "beckoning viewer": "beckoning, looking at viewer",
+}
+
+TEASE_ACTION_PONY = {
+    "hands on thighs": "hand on own thigh",
+    "hand between thighs": "hand between legs",
+    "touching own chest": "hand on own chest",
+    "pulling at clothing": "clothes pull",
+    "skirt lifted slightly": "skirt lift",
+    "legs slightly spread": "spread legs",
+    "knees together shyly": "knees together, shy",
+    "hips tilted": "arched back",
+    "back arched invitingly": "arched back",
+    "grinding lightly": "grinding",
+    "self-touch over clothes": "clothed masturbation",
+    "clothed teasing": "clothed, teasing",
+}
+
 SCENARIO_HINTS = {
     "bedroom morning after": ("messy bedroom in soft morning light", "soft morning light", "intimate"),
     "shower steam": ("steamy shower", "foggy bathroom air", "wet"),
@@ -2929,7 +3011,7 @@ class CR_Pony_Subject:
             if r_cum:
                 tags.append(r_cum)
             if r_cstate:
-                tags.append(r_cstate)
+                tags.append(CLOTHING_STATE_PONY.get(r_cstate, r_cstate))
             if r_fit:
                 tags.append(r_fit + " fit" if "fit" not in r_fit.lower() and r_fit not in ("too small", "too big", "too tight", "too loose", "small", "tight", "loose", "snug", "baggy", "oversized", "form-fitting", "stretched tight", "barely fitting", "perfect fit") else r_fit)
             if r_focus and r_focus in LEWD_FOCUS_PONY:
@@ -2937,15 +3019,15 @@ class CR_Pony_Subject:
             elif r_focus:
                 tags.append(r_focus)
             if r_arousal:
-                tags.append(r_arousal)
+                tags.append(AROUSAL_PONY.get(r_arousal, r_arousal))
             if r_sheen and r_sheen != "natural skin":
-                tags.append(r_sheen)
+                tags.append(SKIN_SHEEN_PONY.get(r_sheen, r_sheen))
             if r_gen and r_gen != "covered":
-                tags.append(r_gen)
+                tags.append(GENITAL_VISIBILITY_PONY.get(r_gen, r_gen))
             if r_viewer:
-                tags.append(r_viewer)
+                tags.append(VIEWER_RELATION_PONY.get(r_viewer, r_viewer))
             if r_tease:
-                tags.append(r_tease)
+                tags.append(TEASE_ACTION_PONY.get(r_tease, r_tease))
             if r_intensity and r_intensity in INTENSITY_PONY:
                 tags.extend(INTENSITY_PONY[r_intensity])
             if extra_clothing_tags.strip():
@@ -3456,6 +3538,10 @@ SCENARIOS_SOLO = [
     "a narrow voyeuristic view through a slightly cracked-open door: a woman on a bed centered in the bright gap, relaxed and unaware, dark vertical edges of the door and doorframe framing both sides of the foreground",
     "a woman standing in front of a full-length mirror holding a phone in one hand taking a nude mirror selfie, body angled toward the glass, with a second person visible in the background of the mirror reflection standing in the doorway behind her",
     "a woman kneeling upright on a bed looking back over her shoulder at the camera, panties pulled tightly up between her pussy lips and wedged deep into her cleft, hips angled back toward a low rear camera",
+    # peeing
+    "a woman squatting low on the floor with her bare feet planted wide and knees spread apart, hands resting on her knees for balance, peeing straight down into a clear puddle on the floor between her feet, visible stream of urine, viewed from a low front angle",
+    "a woman standing upright with her feet planted wider than shoulder-width and knees slightly bent, hands resting on her hips, peeing straight down between her open thighs into a puddle on the floor, visible stream of urine, viewed from a low front angle",
+    "a woman lying flat on her back with her knees pulled back and legs spread wide open toward a low front camera, both hands holding the backs of her thighs, peeing freely with a clear stream of urine arching down from between her thighs",
 ]
 
 SCENARIOS_SOLO_TOYS = [
@@ -3622,6 +3708,9 @@ _SCENARIOS_PONY_MAP_PARTS = (
         "voyeur, peeking through door, on bed, framing",
         "mirror selfie, holding phone, nude, full-length mirror, voyeur in reflection",
         "kneeling, on bed, looking back, from behind, wedgie, panties aside",
+        "peeing, squatting, spread legs, puddle",
+        "peeing, standing, puddle",
+        "peeing, spread legs, lying on back",
     ]),
     (SCENARIOS_SOLO_TOYS, [
         "dildo, vaginal object insertion, lying on back, spread legs, on bed",
@@ -3920,6 +4009,7 @@ _BOTTOM_ACCESS_KEYWORDS = (
     "oral sex", "mouth against", "mouth on her vulva", "mouth around his", "sixty-nine",
     "scissoring", "tribbing", "intercrural", "hand between her thighs", "hand between his",
     "rubbing her clitoris", "between her legs", "between his legs",
+    "peeing", "pee", "urine",
 )
 
 _BOTTOM_GARMENT_RE = re.compile(
@@ -4057,7 +4147,7 @@ def _strip_bottom_garments_from_text(text):
 
 def _bottom_access_clause(style="flux"):
     if style == "pony":
-        return "bottomless, no pants, no panties, lower body undressed"
+        return "bottomless, no pants, no panties"
     return "bottomless, lower body undressed for clear access between the legs"
 
 
@@ -4412,6 +4502,12 @@ _PONY_PHRASE_MAPS = sorted(
         *BODY_TYPE_PONY.items(),
         *BUTT_FEATURE_PONY.items(),
         *SOLO_NSFW_PONY.items(),
+        *CLOTHING_STATE_PONY.items(),
+        *AROUSAL_PONY.items(),
+        *SKIN_SHEEN_PONY.items(),
+        *GENITAL_VISIBILITY_PONY.items(),
+        *VIEWER_RELATION_PONY.items(),
+        *TEASE_ACTION_PONY.items(),
     ],
     key=lambda kv: len(kv[0]),
     reverse=True,
@@ -4455,27 +4551,34 @@ _PONY_LOC_PATTERNS = (
 
 _PONY_POSE_PATTERNS = (
     (r"\ball fours\b|\bhands and knees\b", "all fours"),
+    (r"\bsquatt(?:ing|ed)\b|\bcrouching\b", "squatting"),
+    (r"\bpeeing\b|\burinat", "peeing"),
     (r"\blying on (?:her |his |their )?stomach\b|\bface down\b|\bprone\b", "lying on stomach"),
-    (r"\blying (?:flat )?on (?:her |his |their )?back\b|\bsupine\b", "lying on back"),
+    (r"\b(?:lying (?:flat )?)?on (?:her |his |their )?back\b|\bsupine\b", "lying on back"),
     (r"\blying on (?:her |his |their )?side\b", "lying on side"),
     (r"\blying\b", "lying"),
     (r"\bkneeling\b", "kneeling"),
     (r"\bsitting\b|\bseated\b", "sitting"),
     (r"\bstanding\b", "standing"),
     (r"\bbent (?:forward|over)\b", "bent over"),
-    (r"\bleaning against a wall\b", "leaning against wall"),
+    (r"\bleaning against\b|\bleaning on\b", "leaning"),
     (r"\bleaning back\b", "leaning back"),
     (r"\bleaning forward\b", "leaning forward"),
+    (r"\bleaning\b", "leaning"),
+    (r"\bbound\b|\btied\b", "bound"),
+    (r"\bselfie\b", "selfie"),
+    (r"\bmirror\b", "mirror"),
     (r"\brear view\b|\bfrom behind\b", "from behind"),
     (r"\blooking back\b|\bover (?:her |his |their )?shoulder\b", "looking back"),
     (r"\blooking at (?:the )?(?:viewer|camera)\b|\bfacing (?:the )?camera\b", "looking at viewer"),
-    (r"\bspread(?:ing)? (?:her |his |their )?legs\b|\blegs spread\b|\bknees open\b", "spread legs"),
+    (r"\bspread(?:ing)? (?:her |his |their )?legs\b|\blegs spread\b|\bknees (?:open|spread|apart)\b|\bopen thighs\b", "spread legs"),
     (r"\bspread(?:ing)? (?:her )?pussy\b", "spread pussy"),
     (r"\bpresenting (?:her )?ass\b|\bspread(?:ing)? (?:her )?buttocks\b", "presenting, spread ass"),
     (r"\blegs (?:raised|up)\b|\bone leg raised\b", "legs up"),
     (r"\bknees bent\b|\bknees up\b", "knees up"),
-    (r"\barms? (?:raised|above)\b|\bhand(?:s)? above\b", "arms up"),
-    (r"\bhead tilted back\b", "head tilt"),
+    (r"\barched back\b|\bback arched\b", "arched back"),
+    (r"\barms? (?:raised|above|extended upwards)\b|\bhand(?:s)? above\b", "arms up"),
+    (r"\bhead tilted back\b|\bhead tilt\b", "head tilt"),
     (r"\bmouth (?:is )?open\b|\bopen mouth\b", "open mouth"),
     (r"\btongue\b", "tongue out"),
     (r"\bhand(?:s)? (?:on|over) (?:her |his |their )?chest\b", "hand on chest"),
@@ -4489,6 +4592,80 @@ _PONY_POSE_PATTERNS = (
     (r"\bdildo\b", "dildo"),
     (r"\bvibrator\b", "vibrator"),
     (r"\bbutt ?plug\b", "butt plug"),
+    (r"\bholding (?:a )?phone\b|\bholding (?:the )?camera\b", "holding phone"),
+    (r"\bholding\b", "holding object"),
+    (r"\bposing\b", "posing"),
+)
+
+_PONY_CLOTHING_PATTERNS = (
+    (r"\bcompletely naked\b|\bcompletely nude\b|\bnude\b", "nude"),
+    (r"\bmicro bikini\b", "micro bikini"),
+    (r"\bstring bikini\b|\bstrappy bikini\b", "string bikini"),
+    (r"\bsling bikini\b", "sling bikini"),
+    (r"\banimal print bikini\b", "animal print bikini"),
+    (r"\blace bikini\b", "lace bikini"),
+    (r"\bbikini\b", "bikini"),
+    (r"\blingerie\b", "lingerie"),
+    (r"\bbodysuit\b", "bodysuit"),
+    (r"\bleotard\b", "leotard"),
+    (r"\bcatsuit\b", "catsuit"),
+    (r"\bcorset\b", "corset"),
+    (r"\bbralette\b", "bralette"),
+    (r"\bstrapless bra\b", "strapless bra"),
+    (r"\bsports bra\b", "sports bra"),
+    (r"\bbra\b", "bra"),
+    (r"\bthong\b|\bg-string\b", "thong"),
+    (r"\bpanties\b|\bunderwear\b|\bbriefs\b", "panties"),
+    (r"\bswimsuit\b|\bone-piece\b", "one-piece swimsuit"),
+    (r"\bmini ?dress\b|\bshort dress\b", "minidress"),
+    (r"\bsundress\b", "sundress"),
+    (r"\bdress\b", "dress"),
+    (r"\bmini ?skirt\b", "miniskirt"),
+    (r"\bpleated skirt\b", "pleated skirt"),
+    (r"\bskirt\b", "skirt"),
+    (r"\bshort shorts\b|\bbooty shorts\b|\bdenim shorts\b", "short shorts"),
+    (r"\bshorts\b", "shorts"),
+    (r"\bjeans\b", "jeans"),
+    (r"\bleggings\b|\byoga pants\b", "leggings"),
+    (r"\bpants\b|\btrousers\b", "pants"),
+    (r"\bcrop top\b", "crop top"),
+    (r"\btank top\b", "tank top"),
+    (r"\btube top\b", "tube top"),
+    (r"\bhalter\b", "halterneck"),
+    (r"\bturtleneck\b", "turtleneck"),
+    (r"\bhoodie\b", "hoodie"),
+    (r"\bsweater\b|\bcardigan\b", "sweater"),
+    (r"\bflannel\b", "plaid shirt"),
+    (r"\bt-shirt\b|\btee\b", "t-shirt"),
+    (r"\bblouse\b|\bshirt\b", "shirt"),
+    (r"\bjacket\b|\bcoat\b|\bblazer\b", "jacket"),
+    (r"\bpantyhose\b|\btights\b", "pantyhose"),
+    (r"\bfishnet\b", "fishnets"),
+    (r"\bthigh-?high stockings\b|\bthigh-?highs\b", "thighhighs"),
+    (r"\bthigh-?high socks\b|\bknee-?high socks\b", "thighhighs"),
+    (r"\bstockings\b", "stockings"),
+    (r"\bgarter\b", "garter belt"),
+    (r"\bhigh heels\b|\bheels\b", "high heels"),
+    (r"\bthigh-?high boots\b", "thigh boots"),
+    (r"\bboots\b", "boots"),
+    (r"\bchoker\b", "choker"),
+    (r"\bcollar\b", "collar"),
+    (r"\bbunny ears\b", "rabbit ears"),
+    (r"\bcat ears\b", "cat ears"),
+    (r"\bheadband\b", "headband"),
+    (r"\bsun hat\b|\bhat\b|\bcap\b|\bbeanie\b", "hat"),
+    (r"\bsunglasses\b", "sunglasses"),
+    (r"\bglasses\b", "glasses"),
+    (r"\bnecklace\b|\bpendant\b", "necklace"),
+    (r"\bbracelet\b", "bracelet"),
+    (r"\bgloves\b", "gloves"),
+    (r"\blace\b", "lace"),
+    (r"\bsee-through\b|\bsheer\b|\btransparent\b", "see-through"),
+    (r"\blatex\b", "latex"),
+    (r"\bleather\b", "leather"),
+    (r"\bcutout\b", "clothing cutout"),
+    (r"\bform-fitting\b|\btight\b", "tight clothes"),
+    (r"\btop\b", "top"),
 )
 
 
@@ -4560,14 +4737,18 @@ def _pony_pose_tags(pose):
     for pat, tag in _PONY_POSE_PATTERNS:
         if tag == "lying" and any(h.startswith("lying on ") for h in hits):
             continue
+        if tag == "leaning" and any(h.startswith("leaning ") for h in hits):
+            continue
+        if tag == "holding object" and any(h.startswith("holding ") for h in hits):
+            continue
         if re.search(pat, low) and tag not in hits:
             hits.append(tag)
-            if len(hits) >= 5:
+            if len(hits) >= 4:
                 break
     if hits:
         return ", ".join(hits)
-    head = re.split(r"[.;]|,\s*(?:with|wearing|allowing|revealing)\b", s, maxsplit=1, flags=re.I)[0].strip(" ,")
-    return head[:42].rsplit(" ", 1)[0] if len(head) > 42 else head
+    head = re.split(r"[.;]|,\s*(?:with|wearing|allowing|revealing)\b|\bwith\s+(?:a|one|their|her|his)\b", s, maxsplit=1, flags=re.I)[0].strip(" ,")
+    return head[:36].rsplit(" ", 1)[0] if len(head) > 36 else head
 
 
 def _pony_clothing_tags(clothing):
@@ -4578,25 +4759,38 @@ def _pony_clothing_tags(clothing):
     low = s.lower()
     if low in ("completely naked", "completely nude", "bedding only (nude on sheets)"):
         return "nude"
-    if len(s) <= 34 and " / " not in s and " with " not in low and " matching " not in low:
+    if len(s) <= 34 and " / " not in s and " with " not in low and " matching " not in low and " that " not in low:
         return s.lower() if s[0].isupper() else s
-    t = s
-    # Simplify verbose clothing prose into compact tags
-    t = re.sub(r"\band\s+matching\s+[^,]+", "", t, flags=re.I)
-    t = re.sub(r"\bwith\s+side\s+ties\s+and\s+ruffles\b", "", t, flags=re.I)
-    t = re.sub(r"\bminimal\s+coverage\s+at\s+hips\b", "highleg", t, flags=re.I)
-    t = re.sub(r"\btight\s+fitting\s+with\s+slight\s+sheen\b", "tight, shiny clothes", t, flags=re.I)
-    t = re.sub(r"\btight\s+and\s+reflective\b", "tight, shiny clothes", t, flags=re.I)
-    t = re.sub(r"\bsleeveless,\s*tight\s+fitting\b", "sleeveless, tight", t, flags=re.I)
-    t = re.sub(r"\bwith\s+metal\s+eyelets\b", "", t, flags=re.I)
-    t = re.sub(r"\bwith\s+tie\s+details\b", "", t, flags=re.I)
+    # Extract clean canonical garment/accessory tags for long caption-style clothing entries
+    hits = []
+    for pat, tag in _PONY_CLOTHING_PATTERNS:
+        if tag == "bikini" and any("bikini" in h for h in hits):
+            continue
+        if tag == "dress" and any("dress" in h for h in hits):
+            continue
+        if tag == "skirt" and any("skirt" in h for h in hits):
+            continue
+        if tag == "shorts" and any("shorts" in h for h in hits):
+            continue
+        if tag == "bra" and any("bra" in h for h in hits):
+            continue
+        if tag == "stockings" and "thighhighs" in hits:
+            continue
+        if tag == "boots" and "thigh boots" in hits:
+            continue
+        if re.search(pat, low) and tag not in hits:
+            hits.append(tag)
+            if len(hits) >= 4:
+                break
+    if hits:
+        return ", ".join(hits)
+    t = re.sub(r"\band\s+matching\s+[^,]+", "", s, flags=re.I)
     t = re.sub(r"\s*/\s*", ", ", t)
-    t = re.sub(r"\bwith\b", ",", t, flags=re.I)
-    t = re.sub(r"\band\b", ",", t, flags=re.I)
+    t = re.sub(r"\b(?:with|and)\b", ",", t, flags=re.I)
     parts = []
     for p in t.split(","):
         p = re.sub(r"\s{2,}", " ", p).strip(" .,")
-        if p:
+        if p and len(p) <= 30:
             parts.append(p.lower() if p[0].isupper() else p)
     return _pony_dedupe_tags(parts[:4])
 
@@ -4673,6 +4867,19 @@ def _flux_subject_to_pony_tags(subject_text):
 
 
 
+# Targets selectable in Master's custom_reference_target dropdown (all existing trigger words)
+CUSTOM_REFERENCE_TARGETS = [
+    "None",
+    # Subjects
+    "subject 1", "subject 2",
+    # Toy triggers
+    "anal beads", "butt plug", "dildo", "double-ended dildo", "dragon dildo",
+    "sex machine", "strap-on", "sybian", "thrusting machine", "vibrator", "wand vibrator",
+    # Facial / cum triggers
+    "facial", "cum in mouth", "cum on tongue", "bukkake",
+]
+
+
 class CR_Pony_Master:
     def __init__(self):
         pass
@@ -4730,6 +4937,10 @@ class CR_Pony_Master:
                 "use_image_3": ("BOOLEAN", {"default": False}),
                 "keep_face_hair": ("BOOLEAN", {"default": True}),
                 "facial_reference": (["None", "Random", "facial", "cum in mouth", "cum on tongue", "bukkake"], {"default": "None"}),
+                "user_custom_reference": ("IMAGE",),
+                "custom_reference_target": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
+                "user_custom_reference_2": ("IMAGE",),
+                "custom_reference_target_2": (CUSTOM_REFERENCE_TARGETS, {"default": "None"}),
                 # Extra
                 "extra_text": ("STRING", {"multiline": True, "default": "", "dynamicPrompts": False}),
             }
@@ -4752,34 +4963,67 @@ class CR_Pony_Master:
     def _apply_image_refs(self, positive, subjects, seed,
                           use_image_1, use_image_2, use_image_3, keep_face_hair,
                           facial_reference=False,
-                          subject_1_random="None", subject_2_random="None"):
+                          subject_1_random="None", subject_2_random="None",
+                          user_custom_reference=None, custom_reference_target="None",
+                          user_custom_reference_2=None, custom_reference_target_2="None"):
         """Append subject/toy/facial image instructions.
 
         subject_N_random is a body-category dropdown:
           None | Random | thin | fit | chubby | obese
         When set, loads from images/random_girl/<cat>/ (or random_man/<cat>/)
         and rewrites that subject's body_type + breast_size to match the category.
+
+        user_custom_reference (+ _2) with custom_reference_target (+ _2) replaces
+        directory lookup for the selected trigger word, using ONLY the provided image.
         """
         subjects = list(subjects or [])
         use_flags = [bool(use_image_1), bool(use_image_2), bool(use_image_3)]
         used_log = []
         slot_tensors = {}
 
+        _FACIAL_REF_OPTIONS = ["facial", "cum in mouth", "cum on tongue", "bukkake"]
+        _FACIAL_REF_FOLDERS = {
+            "facial": "facial",
+            "cum in mouth": "cum_in_mouth",
+            "cum on tongue": "cum_on_tongue",
+            "bukkake": "bukkake",
+        }
+
+        # Collect user-supplied custom reference overrides (bypass disk folders for those targets)
+        custom_subject = {}  # {1|2: (tensor, label)}
+        custom_toy = {}      # {folder_name: (trigger_word, tensor, label)}
+        custom_facial = {}   # {facial_key: (tensor, label)}
+        for img_in, tgt_in, label in (
+            (user_custom_reference, custom_reference_target, "user_custom_reference"),
+            (user_custom_reference_2, custom_reference_target_2, "user_custom_reference_2"),
+        ):
+            tgt = (tgt_in or "None").strip().lower()
+            if img_in is None or not tgt or tgt == "none":
+                continue
+            if tgt == "subject 1":
+                custom_subject[1] = (img_in, label)
+            elif tgt == "subject 2":
+                custom_subject[2] = (img_in, label)
+            elif tgt in _FACIAL_REF_FOLDERS:
+                custom_facial[tgt] = (img_in, label)
+            elif tgt in _TOY_TRIGGER_FOLDERS:
+                custom_toy[_TOY_TRIGGER_FOLDERS[tgt]] = (tgt, img_in, label)
+
         cat1 = _resolve_body_category(subject_1_random, seed + 51)
         cat2 = _resolve_body_category(subject_2_random, seed + 52)
 
-        if cat1:
+        if cat1 or 1 in custom_subject:
             use_flags[0] = True
-        if cat2:
+        if cat2 or 2 in custom_subject:
             use_flags[1] = True
 
         n_subject_slots = 0
         for i, flag in enumerate(use_flags):
             if flag and i < max(len(subjects), 3):
                 n_subject_slots += 1
-        if cat1 and n_subject_slots < 1:
+        if (cat1 or 1 in custom_subject) and n_subject_slots < 1:
             n_subject_slots = max(n_subject_slots, 1)
-        if cat2 and n_subject_slots < 2:
+        if (cat2 or 2 in custom_subject) and n_subject_slots < 2:
             n_subject_slots = max(n_subject_slots, 2)
 
         # Overwrite body_type + breast_size on subject strings to match folder category
@@ -4805,7 +5049,13 @@ class CR_Pony_Master:
                 return f"{base}/{category}"
             return base
 
-        if cat1:
+        if 1 in custom_subject:
+            c_img, c_label = custom_subject[1]
+            subject_1_img = c_img
+            slot_tensors[1] = c_img
+            used_log.append(f"slot 1 / subject_1_image [subject 1]: ({c_label} — directory skipped)")
+            print(f"[RealisticPrompt] subject_1_image overridden by {c_label}")
+        elif cat1:
             folder_key = _subject_folder_for(0, cat1)
             print(f"[RealisticPrompt] subject_1_random -> folder key '{folder_key}'")
             folder = _resolve_images_dir(folder_key, create=True)
@@ -4818,7 +5068,14 @@ class CR_Pony_Master:
             else:
                 used_log.append(f"slot 1 / subject_1_image [{folder_key}]: (none — folder empty or missing: {folder})")
                 print(f"[RealisticPrompt] subject_1_image is blank — put images in images/{folder_key}/")
-        if cat2:
+
+        if 2 in custom_subject:
+            c_img, c_label = custom_subject[2]
+            subject_2_img = c_img
+            slot_tensors[2] = c_img
+            used_log.append(f"slot 2 / subject_2_image [subject 2]: ({c_label} — directory skipped)")
+            print(f"[RealisticPrompt] subject_2_image overridden by {c_label}")
+        elif cat2:
             folder_key = _subject_folder_for(1, cat2)
             print(f"[RealisticPrompt] subject_2_random -> folder key '{folder_key}'")
             folder = _resolve_images_dir(folder_key, create=True)
@@ -4833,40 +5090,56 @@ class CR_Pony_Master:
                 print(f"[RealisticPrompt] subject_2_image is blank — put images in images/{folder_key}/")
 
         ref_lines = _build_subject_ref_lines(subjects, use_flags, keep_face_hair)
-        if cat1 and (not subjects or not use_flags[0] is False):
-            if not any("use image 1" in (ln or "").lower() for ln in ref_lines):
+        if (cat1 or 1 in custom_subject) and use_flags[0]:
+            if not any("image 1 is" in (ln or "").lower() for ln in ref_lines):
                 gender = _gender_word_from_subject(subjects[0]) if subjects else "woman"
                 line = (f"image 1 is {gender} 1; keep face and hair identical." if keep_face_hair else f"image 1 is {gender} 1.")
                 ref_lines.insert(0, line)
-        if cat2:
-            if not any("use image 2" in (ln or "").lower() for ln in ref_lines):
+        if (cat2 or 2 in custom_subject) and use_flags[1]:
+            if not any("image 2 is" in (ln or "").lower() for ln in ref_lines):
                 gender = _gender_word_from_subject(subjects[1]) if len(subjects) > 1 else "woman"
                 line = (f"image 2 is {gender} 2; keep face and hair identical." if keep_face_hair else f"image 2 is {gender} 2.")
-                if ref_lines and "use image 1" in ref_lines[0].lower():
+                if ref_lines and "image 1 is" in ref_lines[0].lower():
                     ref_lines.insert(1, line)
                 else:
                     ref_lines.insert(0, line)
 
-        # Detect toy triggers in the full positive so far
+        # Detect toy triggers in the full positive so far, and include any user-specified custom toy target
         triggers = _detect_toy_triggers(positive)
+        detected_toy_folders = {_TOY_TRIGGER_FOLDERS.get(w, w.replace(" ", "_")) for w in triggers}
+        for folder_name, (tgt_word, _, _) in custom_toy.items():
+            if folder_name not in detected_toy_folders:
+                triggers.append(tgt_word)
+                detected_toy_folders.add(folder_name)
+
         toy_img = _blank_image_tensor()
         # Prefer loading the first trigger's image (Comfy has one toy_image output for now)
         for ti, word in enumerate(triggers):
             toy_slot = n_subject_slots + 1 + ti
             folder_name = _TOY_TRIGGER_FOLDERS.get(word, word.replace(" ", "_"))
-            folder = _resolve_images_dir(folder_name, create=True)
-            path = _pick_random_image(folder, seed + 99 + ti)
-            loaded = _load_image_tensor(path) if path else None
-            if loaded is not None:
-                slot_tensors[toy_slot] = loaded
+            if folder_name in custom_toy:
+                tgt_word, c_img, c_label = custom_toy[folder_name]
+                slot_tensors[toy_slot] = c_img
                 if ti == 0:
-                    toy_img = loaded
-            if path:
-                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: {path}")
+                    toy_img = c_img
+                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: ({c_label} — directory skipped)")
+                print(f"[RealisticPrompt] toy_image [{folder_name}] overridden by {c_label}")
+                display = tgt_word.replace("_", " ")
+                hint = _TOY_PART_HINTS.get(tgt_word, _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom"))
             else:
-                used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: (none — folder empty or missing: {folder})")
-            display = word.replace("_", " ")
-            hint = _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom")
+                folder = _resolve_images_dir(folder_name, create=True)
+                path = _pick_random_image(folder, seed + 99 + ti)
+                loaded = _load_image_tensor(path) if path else None
+                if loaded is not None:
+                    slot_tensors[toy_slot] = loaded
+                    if ti == 0:
+                        toy_img = loaded
+                if path:
+                    used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: {path}")
+                else:
+                    used_log.append(f"slot {toy_slot} / toy_image [{folder_name}]: (none — folder empty or missing: {folder})")
+                display = word.replace("_", " ")
+                hint = _TOY_PART_HINTS.get(word, "insertable end at top, base at bottom")
             # Keep toy refs concise — Flux weights early tokens; use per-toy orientation hints
             line = (
                 f"image {toy_slot} is the {display} reference ({hint}); "
@@ -4874,15 +5147,8 @@ class CR_Pony_Master:
             )
             ref_lines.append(line)
 
-        # Cum / facial reference: last image slot, random from images/<type>
+        # Cum / facial reference: last image slot, random from images/<type> (or overridden by user_custom_reference)
         # Dropdown: None | Random | facial | cum in mouth | cum on tongue | bukkake
-        _FACIAL_REF_OPTIONS = ["facial", "cum in mouth", "cum on tongue", "bukkake"]
-        _FACIAL_REF_FOLDERS = {
-            "facial": "facial",
-            "cum in mouth": "cum_in_mouth",
-            "cum on tongue": "cum_on_tongue",
-            "bukkake": "bukkake",
-        }
         _FACIAL_REF_PROMPTS = {
             "facial": (
                 "she has a facial, a heavy load of cum on her face. "
@@ -4936,26 +5202,38 @@ class CR_Pony_Master:
         facial_img = _blank_image_tensor()
         n_facial = 0
         fr = (facial_reference or "None").strip().lower()
-        if fr == "random":
-            fr = get_smart_random(["Random"] + _FACIAL_REF_OPTIONS, seed + 776) or "facial"
-            if fr in ("Random", "None"):
-                fr = "facial"
+        if fr in ("none", "null", "", "false", "0") and custom_facial:
+            fr = next(iter(custom_facial.keys()))
+        elif fr == "random":
+            if custom_facial:
+                fr = next(iter(custom_facial.keys()))
+            else:
+                fr = get_smart_random(["Random"] + _FACIAL_REF_OPTIONS, seed + 776) or "facial"
+                if fr in ("Random", "None"):
+                    fr = "facial"
         if fr and fr not in ("none", "null", "", "false", "0"):
             folder_name = _FACIAL_REF_FOLDERS.get(fr)
             prompt_tmpl = _FACIAL_REF_PROMPTS.get(fr)
             if folder_name and prompt_tmpl:
                 n_facial = 1
                 facial_slot = n_subject_slots + len(triggers) + 1
-                folder = _resolve_images_dir(folder_name, create=True)
-                path = _pick_random_image(folder, seed + 777)
-                loaded = _load_image_tensor(path) if path else None
-                if loaded is not None:
-                    facial_img = loaded
-                    slot_tensors[facial_slot] = loaded
-                if path:
-                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: {path}")
+                if fr in custom_facial:
+                    c_img, c_label = custom_facial[fr]
+                    facial_img = c_img
+                    slot_tensors[facial_slot] = c_img
+                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: ({c_label} — directory skipped)")
+                    print(f"[RealisticPrompt] facial_image [{fr}] overridden by {c_label}")
                 else:
-                    used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
+                    folder = _resolve_images_dir(folder_name, create=True)
+                    path = _pick_random_image(folder, seed + 777)
+                    loaded = _load_image_tensor(path) if path else None
+                    if loaded is not None:
+                        facial_img = loaded
+                        slot_tensors[facial_slot] = loaded
+                    if path:
+                        used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: {path}")
+                    else:
+                        used_log.append(f"slot {facial_slot} / facial_image [{folder_name} / {fr}]: (none — folder empty or missing: {folder})")
                 active_subject_slots = [i + 1 for i, flag in enumerate(use_flags) if flag and i < max(len(subjects), 3)]
                 if len(active_subject_slots) == 1:
                     source_clause = f"from the prompt and image {active_subject_slots[0]}"
@@ -5011,6 +5289,8 @@ class CR_Pony_Master:
                        use_image_1=False, use_image_2=False, use_image_3=False, keep_face_hair=True,
                        subject_1_random="None", subject_2_random="None",
                        facial_reference="None",
+                       user_custom_reference=None, custom_reference_target="None",
+                       user_custom_reference_2=None, custom_reference_target_2="None",
                        subject_1=None, subject_2=None, subject_3=None, subject_4=None,
                        extra_text=""):
 
@@ -5372,6 +5652,8 @@ class CR_Pony_Master:
             use_image_1, use_image_2, use_image_3, keep_face_hair,
             facial_reference=facial_reference,
             subject_1_random=subject_1_random, subject_2_random=subject_2_random,
+            user_custom_reference=user_custom_reference, custom_reference_target=custom_reference_target,
+            user_custom_reference_2=user_custom_reference_2, custom_reference_target_2=custom_reference_target_2,
         )
         return (positive, neg, image_count, image_1, image_2, image_3, image_4, subject_1_img, subject_2_img, toy_img, facial_img, images_used)
 
