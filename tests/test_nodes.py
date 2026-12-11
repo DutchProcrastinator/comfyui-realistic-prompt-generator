@@ -273,6 +273,7 @@ class TestExampleWorkflows(unittest.TestCase):
         self.assertTrue(os.path.isdir(examples_dir), "examples/ directory must exist")
         json_files = sorted(f for f in os.listdir(examples_dir) if f.endswith(".json"))
         self.assertIn("flux_workflow.json", json_files)
+        self.assertIn("pony_workflow.json", json_files)
 
         for fname in json_files:
             path = os.path.join(examples_dir, fname)
