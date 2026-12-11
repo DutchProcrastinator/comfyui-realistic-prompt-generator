@@ -261,5 +261,75 @@ class TestReferenceEncodeNode(unittest.TestCase):
                 sys.modules.pop("node_helpers", None)
 
 
+class TestExampleWorkflows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = _load_init_module()
+
+    def test_example_workflows_match_nodes(self):
+        import json
+
+        examples_dir = os.path.join(REPO_ROOT, "examples")
+        self.assertTrue(os.path.isdir(examples_dir), "examples/ directory must exist")
+        json_files = sorted(f for f in os.listdir(examples_dir) if f.endswith(".json"))
+        self.assertIn("flux_workflow.json", json_files)
+
+        for fname in json_files:
+            path = os.path.join(examples_dir, fname)
+            with open(path, "r", encoding="utf-8") as fh:
+                wf = json.load(fh)
+
+            for node in wf.get("nodes", []):
+                node_type = node.get("type")
+                if node_type not in self.mod.NODE_CLASS_MAPPINGS:
+                    continue
+
+                cls = self.mod.NODE_CLASS_MAPPINGS[node_type]
+                input_types = cls.INPUT_TYPES()
+
+                expected_widgets = []
+                all_input_names = set()
+                for sec in ("required", "optional"):
+                    for name, spec in input_types.get(sec, {}).items():
+                        all_input_names.add(name)
+                        typ = spec[0]
+                        opts = spec[1] if len(spec) > 1 else {}
+                        if opts.get("forceInput"):
+                            continue
+                        if isinstance(typ, list) or typ in ("INT", "FLOAT", "STRING", "BOOLEAN"):
+                            expected_widgets.append((name, typ))
+                            if name == "seed" and typ == "INT":
+                                expected_widgets.append(("control_after_generate", "CONTROL"))
+
+                widgets_values = node.get("widgets_values", [])
+                self.assertEqual(
+                    len(widgets_values),
+                    len(expected_widgets),
+                    f"{fname}: node {node.get('id')} ({node_type}) widget count mismatch",
+                )
+                for (w_name, w_typ), val in zip(expected_widgets, widgets_values):
+                    if isinstance(w_typ, list):
+                        self.assertIn(
+                            val,
+                            w_typ,
+                            f"{fname}: node {node.get('id')} ({node_type}) widget '{w_name}' value {val!r} not in options",
+                        )
+
+                expected_outputs = list(getattr(cls, "RETURN_NAMES", cls.RETURN_TYPES))
+                actual_outputs = [o.get("name") for o in node.get("outputs", [])]
+                self.assertEqual(
+                    actual_outputs,
+                    expected_outputs,
+                    f"{fname}: node {node.get('id')} ({node_type}) outputs mismatch",
+                )
+
+                for inp in node.get("inputs", []):
+                    self.assertIn(
+                        inp.get("name"),
+                        all_input_names,
+                        f"{fname}: node {node.get('id')} ({node_type}) unknown input '{inp.get('name')}'",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()

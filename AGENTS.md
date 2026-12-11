@@ -19,6 +19,7 @@ Before concluding any task or when asked for a handoff:
 
 ## Coding Standards
 - **Workflow compatibility:** Never rename internal ComfyUI node IDs (`RealisticPromptMaster`, `RealisticPromptSubjectFemale`, `RealisticPromptSubjectMale`, `RealisticPromptReferenceEncode`) or break existing input/output sockets without documenting a migration in `DECISIONS.md`.
+- **Example workflows:** Keep `examples/*.json` in sync whenever node inputs, outputs, or widget order change (verified by `tests/test_nodes.py`).
 - **Lazy ML/ComfyUI dependencies:** Keep `torch`, `PIL`, `numpy`, `comfy.utils`, and `node_helpers` imported lazily inside image-loading/encoding functions so `nodes.py` stays importable in pure Python environments.
 - **Determinism:** Use seeded `random.Random(seed)` / `get_smart_random(...)` for all `"Random"` selections; never rely on global `random` state.
 - **Prompt hygiene:**
@@ -31,6 +32,7 @@ Before concluding any task or when asked for a handoff:
 ## Folder Conventions
 - `/` (repo root): ComfyUI entrypoint (`__init__.py`), node implementations (`nodes.py`), package metadata (`pyproject.toml`), `LICENSE`, and continuity docs (`AGENTS.md`, `README.md`, `TASKS.md`, `DECISIONS.md`).
 - `web/`: ComfyUI frontend JS extensions served via `WEB_DIRECTORY = "./web"` (e.g., `realistic_prompt_indicators.js` status orbs).
+- `examples/`: Ready-to-load ComfyUI example workflow JSONs (e.g., `flux_workflow.json`) with all options set to defaults.
 - `images/<category>/` & `images/random_{girl,man}/<body_type>/`: User-supplied local reference images. Subdirectories are tracked via `.gitkeep` only. **Never commit or force-add image files** (`.gitignore` excludes `/images/**`).
 
 ## Verification & Git Hygiene

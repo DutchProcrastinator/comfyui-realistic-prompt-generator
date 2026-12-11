@@ -35,6 +35,8 @@ Match subject `prompt_style` to the master for best results (Flux subjects + Flu
 
 ## Typical graph
 
+A ready-to-load Flux example workflow is included in [`examples/flux_workflow.json`](examples/flux_workflow.json) (all options at defaults).
+
 1. **Female Subject** (or Male) → `subject_prompt`
 2. Wire into Master **subject_1** (and 2–4 if needed)
 3. Master: set `prompt_style`, location, lighting, camera, optional angle/framing
@@ -97,6 +99,8 @@ comfyui-realistic-prompt-generator/
 ├── nodes.py          # Curated prompt vocabularies, Flux/Pony builders, reference-image loader, and 4 ComfyUI node classes
 ├── web/              # ComfyUI frontend extensions
 │   └── realistic_prompt_indicators.js  # Draws live green/red status orbs on active/inactive slots during generation
+├── examples/         # Ready-to-load ComfyUI example workflows (default settings)
+│   └── flux_workflow.json
 ├── tests/            # Stdlib unit tests (no GPU/PyTorch required)
 │   └── test_nodes.py # Covers package exports, Flux/Pony prompts, Master overrides, and Reference Encode
 ├── pyproject.toml    # Package and ComfyUI registry metadata ([tool.comfy])
