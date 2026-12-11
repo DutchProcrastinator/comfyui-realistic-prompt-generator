@@ -3620,6 +3620,15 @@ SCENARIOS_LESBIAN = [
     "two women standing against a wall: the first woman presses her back flat against the wall with one knee lifted outward, while the second woman presses her thigh firmly up between the first woman's open legs as they kiss, free hands braced on hip and wall for balance",
     "two women on a wooden chair: the first woman sits back in the chair with knees open while the second woman straddles her face with thighs on each side of the seated woman's head, receiving oral sex, hands braced on the chair back for balance",
     "two women in a filled bathtub: water sits around their hips as the first woman reclines with her legs open and the second woman sits close between her thighs with fingers inside her pussy, faces close together, wet shoulders and arms rising above the waterline",
+    "two women on a leather couch: the first woman leans back against the cushions with one arm draped over the backrest, while the second woman straddles her lap facing her and leans down to suck on the first woman's breast, hands cupping her ribs, viewed from a side three-quarter angle",
+    "two women lying on their sides in a spooning position on a bed: the second woman presses her chest against the first woman's back with one arm wrapped around her waist and her hand reaching down between the first woman's thighs to finger her pussy, viewed from a high side angle",
+    "two women standing inside a steamy glass shower: warm water streams over their wet shoulders and hair as they kiss deeply, the first woman's hands gripping the second woman's waist while the second woman presses her breasts flat against the first woman's chest, viewed through the clear glass door",
+    "two women on a bed: the first woman lies flat on her back with her hands gripping the second woman's hips, while the second woman squats over the first woman's face with knees planted on the mattress on either side of her head, receiving oral sex, viewed from a low side angle",
+    "two women lying side by side on their backs on a bed: their shoulders and hips touch as each woman keeps one hand between her own thighs fingering herself while they turn their heads to kiss, viewed from an overhead angle showing both bodies",
+    "two women on a bed: the first woman kneels on all fours with her back arched and hips raised, while the second woman kneels behind her, parting the first woman's buttocks with both hands and pressing her mouth against her asshole, viewed from a rear three-quarter angle",
+    "two women on a bed: the first woman reclines against the headboard with one leg extended forward, while the second woman kneels at the foot of the bed holding the first woman's bare foot with both hands and licking along the sole and toes, viewed from a side angle",
+    "two women at a wooden desk: the first woman sits on the edge of the desk leaning back on her palms with her legs hooked over the second woman's shoulders, while the second woman stands between her open thighs with her mouth pressed against the first woman's pussy, viewed from a side three-quarter angle",
+    "two women on a bed in a seated lotus embrace: the first woman sits cross-legged upright while the second woman straddles her lap facing her with legs wrapped around her waist, grinding their hips together as they kiss and hold each other's shoulders, viewed from a side three-quarter angle",
 ]
 
 SCENARIOS_LESBIAN_TOYS = [
@@ -3770,6 +3779,15 @@ _SCENARIOS_PONY_MAP_PARTS = (
         "yuri, 2girls, standing, pinned against wall, kissing, tribbing",
         "yuri, 2girls, facesitting, cunnilingus, sitting on chair",
         "yuri, 2girls, bathtub, wet, fingering",
+        "yuri, 2girls, straddling, breast sucking, nipple play, on couch",
+        "yuri, 2girls, spooning, lying on side, fingering from behind, on bed",
+        "yuri, 2girls, shower, wet, steam, kissing, breasts pressed together, standing",
+        "yuri, 2girls, facesitting, cunnilingus, lying on back, squatting, on bed",
+        "yuri, 2girls, mutual masturbation, lying on back, kissing, overhead, on bed",
+        "yuri, 2girls, anilingus, all fours, kneeling, from behind, on bed",
+        "yuri, 2girls, foot worship, licking foot, bare feet, kneeling, on bed",
+        "yuri, 2girls, cunnilingus, sitting on desk, standing, legs over shoulders",
+        "yuri, 2girls, lotus position, straddling, tribbing, kissing, sitting, on bed",
     ]),
     (SCENARIOS_LESBIAN_TOYS, [
         "yuri, 2girls, strap-on, vaginal, doggy style, sex from behind, on bed",
