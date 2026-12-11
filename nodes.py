@@ -97,7 +97,11 @@ AGES = [str(a) for a in range(18, 100)]
 ETHNICITIES = [
     "Caucasian", "Japanese", "Korean", "Chinese", "African American", "Nubian",
     "Latino", "Scandinavian", "Italian", "Russian", "Middle Eastern", "South Asian",
-    "Native American", "Pacific Islander", "Mixed Race", "Pale-skinned", "Dark-skinned", "Random"
+    "Native American", "Pacific Islander", "Mixed Race", "Pale-skinned", "Dark-skinned",
+    "Thai", "Vietnamese", "Filipino", "Indonesian", "Persian", "Turkish", "Moroccan",
+    "Nigerian", "Ethiopian", "Kenyan", "Dutch", "Irish", "Polish", "Ukrainian",
+    "Colombian", "Argentinian", "Puerto Rican", "Brazilian", "Greek", "Spanish",
+    "French", "German", "British", "Indian", "Pakistani", "Random"
 ]
 
 SKIN_TYPES = [
@@ -106,20 +110,26 @@ SKIN_TYPES = [
     "light skin", "brown skin", "black skin",
     "freckled skin", "textured skin with pores", "oily skin", "wet skin", "sweaty skin",
     "shiny skin", "glistening skin", "oiled skin", "goosebumps", "perfect skin", "soft skin",
-    "body paint", "tattooed skin"
+    "body paint", "tattooed skin",
+    "sun-kissed skin", "tan lines", "porcelain skin", "vitiligo skin", "dewy skin",
+    "matte skin", "scarred skin", "blushed skin", "bronze skin", "warm-toned skin",
+    "cool-toned skin", "dimpled skin", "glowing skin", "natural skin texture"
 ]
 
 HAIR_COLORS = [
     "Random", "None",
-    "blonde", "platinum blonde", "dirty blonde", "brunette", "brown hair",
-    "black", "raven black", "red", "ginger", "auburn",
-    "white", "silver", "grey"
+    "blonde", "platinum blonde", "dirty blonde", "strawberry blonde", "honey blonde",
+    "brunette", "brown hair", "ash brown", "chestnut brown", "chocolate brown",
+    "black", "raven black", "red", "ginger", "auburn", "copper red",
+    "burgundy", "white", "silver", "grey", "salt and pepper",
+    "pastel pink", "ombre hair", "balayage hair", "two-tone hair"
 ]
 
 EYE_COLORS = [
     "Random", "None",
-    "blue eyes", "ice blue eyes", "green eyes", "emerald eyes", "brown eyes",
-    "hazel eyes", "grey eyes", "amber eyes", "black eyes",
+    "blue eyes", "ice blue eyes", "sapphire blue eyes", "green eyes", "emerald eyes",
+    "brown eyes", "dark brown eyes", "hazel eyes", "grey eyes", "silver-grey eyes",
+    "amber eyes", "golden eyes", "black eyes", "heterochromia",
     "closed eyes", "half-closed eyes"
 ]
 
@@ -158,7 +168,11 @@ FEMALE_HAIRSTYLES = [
     "half updo", "half up braid",
     "arched bangs", "asymmetrical bangs", "choppy bangs",
     "curtained hair", "wispy bangs", "long bangs", "short bangs",
-    "hair between eyes", "sidelocks", "long flowing", "updo", "short textured", "shag haircut"
+    "hair between eyes", "sidelocks", "long flowing", "updo", "short textured", "shag haircut",
+    "pixie cut", "lob cut", "beach waves", "afro", "box braids", "cornrows",
+    "dreadlocks", "finger waves", "sleek low bun", "chignon", "space buns",
+    "feathered hair", "layered cut", "wolf cut", "bixie cut", "wet look hair",
+    "tousled curls", "tight ringlets"
 ]
 
 MALE_HAIRSTYLES = [
@@ -166,7 +180,11 @@ MALE_HAIRSTYLES = [
     "short textured", "short curly", "crew cut", "buzz cut", "flattop", "fade",
     "mullet", "pompadour", "quiff", "messy quiff",
     "man bun", "bald", "slicked back", "side part",
-    "undercut", "shaved side", "spiked hair"
+    "undercut", "shaved side", "spiked hair",
+    "french crop", "caesar cut", "high and tight", "skin fade", "taper fade",
+    "afro", "dreadlocks", "cornrows", "long wavy", "long straight",
+    "curtained hair", "shaggy hair", "faux hawk", "mohawk", "wolf cut",
+    "comb over", "ivy league", "bro flow", "curly top"
 ]
 
 # Expanded shiny / fetish / lewd clothing
@@ -269,7 +287,11 @@ HEADWEAR = [
     "beanie", "newsboy cap", "cowboy hat", "straw hat", "witch hat",
     "ribbon in hair", "hair ribbon", "hair ornament", "hair flower", "flower crown",
     "nurse cap", "maid headdress", "military hat", "police hat",
-    "cat ears headband", "bunny ears headband", "animal ears"
+    "cat ears headband", "bunny ears headband", "animal ears",
+    "fedora", "bucket hat", "visor", "snapback", "turban", "bandana",
+    "silk headscarf", "bridal veil", "fascinator", "sailor cap",
+    "flat cap", "ushanka", "graduation cap", "devil horns headband",
+    "halo headband", "chef hat", "hard hat"
 ]
 
 FOOTWEAR = [
@@ -279,7 +301,11 @@ FOOTWEAR = [
     "stilettos", "platform shoes", "mary janes", "combat boots", "lace up boots",
     "thighhigh boots", "wedge heels", "platform boots",
     "open toe sandals", "ankle strap heels", "knee socks", "thighhigh socks",
-    "mismatched socks", "striped socks", "latex boots", "shiny boots"
+    "mismatched socks", "striped socks", "latex boots", "shiny boots",
+    "kitten heels", "pumps", "strappy heels", "peep toe heels", "ballet flats",
+    "espadrilles", "mules", "clogs", "chelsea boots", "cowboy boots",
+    "hiking boots", "dress shoes", "oxfords", "brogues", "slippers",
+    "fuzzy slippers", "roller skates", "fishnet socks", "sheer socks"
 ]
 
 ACCESSORIES = [
@@ -294,7 +320,12 @@ ACCESSORIES = [
     "collar", "leash", "handcuffs", "wrist cuffs", "ankle cuffs",
     "blindfold", "ball gag", "ring gag", "rope bondage", "shibari",
     "bandage", "eyepatch", "mask", "face mask", "ear cuffs", "toe ring",
-    "nipple clamps", "nipple rings", "body chain", "waist chain"
+    "nipple clamps", "nipple rings", "body chain", "waist chain",
+    "hoop earrings", "dangle earrings", "pearl necklace", "gold chain",
+    "reading glasses", "aviator sunglasses", "cat-eye glasses", "opera gloves",
+    "lace gloves", "leather gloves", "silk scarf", "pashmina", "fanny pack",
+    "clutch bag", "handbag", "tote bag", "tongue piercing", "navel piercing",
+    "septum ring", "lip ring", "eyebrow piercing", "thigh garter", "leg harness"
 ]
 
 # Body types - added obese / overweight, cleaned
@@ -318,7 +349,10 @@ FEMALE_BODY_TYPES = [
     "athletic body", "petite body", "plus size body", "overweight body", "obese body",
     "chubby body", "plump body", "thick thighs", "wide hips", "soft body", "pregnant",
     "medium build", "skinny", "toned", "thicc", "soft thick", "petite curvy",
-    "curvy thick", "hourglass waist", "broad hips", "narrow waist", "slim thick"
+    "curvy thick", "hourglass waist", "broad hips", "narrow waist", "slim thick",
+    "pear-shaped body", "tall and slender", "fit and toned", "busty slim",
+    "compact athletic", "soft curves", "full-figured", "lithe body",
+    "dancer's build", "runner's build"
 ]
 
 MALE_BODY_TYPES = [
@@ -327,7 +361,10 @@ MALE_BODY_TYPES = [
     "dad bod", "slim fit", "bodybuilder", "average build",
     "hairy chest", "abs", "bear",
     "medium build", "skinny", "stocky", "obese body", "overweight body",
-    "chubby body", "toned", "muscular"
+    "chubby body", "toned", "muscular",
+    "swimmer's build", "runner's build", "lanky", "tall and lean",
+    "rugged build", "powerlifter build", "v-taper torso", "husky build",
+    "ottermode", "defined abs", "broad-chested"
 ]
 
 # Expanded poses with more flair / explicit options
@@ -507,7 +544,9 @@ BREAST_SHAPES = [
     "Random", "None",
     "natural breasts", "perky breasts", "saggy breasts", "asymmetrical breasts",
     "perfect breasts", "heavy breasts", "round breasts", "teardrop breasts",
-    "firm breasts", "bouncy breasts", "hanging breasts"
+    "firm breasts", "bouncy breasts", "hanging breasts",
+    "bell-shaped breasts", "east-west breasts", "side-set breasts", "close-set breasts",
+    "full upper pole", "natural sag"
 ]
 
 # New: Nipples options
@@ -517,7 +556,9 @@ NIPPLES = [
     "dark nipples", "light nipples", "pink nipples", "brown nipples",
     "big nipples", "small nipples", "long nipples", "puffy nipples",
     "inverted nipples", "pierced nipples", "nipple rings",
-    "detailed nipples", "visible nipples", "nipples through clothes"
+    "detailed nipples", "visible nipples", "nipples through clothes",
+    "ghost nipples", "asymmetrical nipples", "pale areolas", "large areolas",
+    "small areolas"
 ]
 
 LEG_FEATURES = [
@@ -525,14 +566,18 @@ LEG_FEATURES = [
     "long legs", "thick thighs", "slim legs", "muscular legs", "crossed legs",
     "legs together", "legs apart", "one leg up", "thigh gap",
     "spread legs", "bare legs", "closed legs", "bent legs",
-    "leg lift", "knees up", "leg wrap", "leg lock"
+    "leg lift", "knees up", "leg wrap", "leg lock",
+    "toned calves", "shapely legs", "smooth legs", "cellulite",
+    "hip dips", "stretch marks", "athletic thighs", "soft thighs"
 ]
 
 BUTT_FEATURES = [
     "Random", "None",
     "bubble butt", "big ass", "round butt", "tight butt", "wide hips", "plump butt",
     "perky butt", "ass focus", "ass cheeks", "butt up", "hips out",
-    "booty focus", "ass grab"
+    "booty focus", "ass grab",
+    "heart-shaped butt", "toned glutes", "soft butt", "hip dips",
+    "dimpled butt", "cellulite", "lifted butt", "peach-shaped butt"
 ]
 
 PUBIC_HAIR = [
@@ -541,13 +586,14 @@ PUBIC_HAIR = [
     "trimmed", "neatly trimmed", "landing strip", "brazilian",
     "triangle", "heart shaped", "bush", "full bush", "hairy",
     "thick pubic hair", "messy pubic hair", "curly pubic hair",
-    "dark pubic hair", "stubble", "light pubic hair", "sparse"
+    "dark pubic hair", "stubble", "light pubic hair", "sparse",
+    "natural pubic hair", "bikini line", "fine pubic hair", "ginger pubic hair"
 ]
 
 FACE_SHAPES = [
     "Random", "None",
     "round face", "oval face", "heart-shaped face", "square jaw", "sharp jawline",
-    "soft features"
+    "soft features", "diamond face", "oblong face", "chiseled face", "high cheekbones"
 ]
 
 EXPRESSIONS = [
@@ -559,7 +605,12 @@ EXPRESSIONS = [
     "bedroom eyes", "sleepy", "surprised", "angry",
     "orgasm face", "ecstatic", "grin", "evil grin", "nervous smile",
     "flustered", "scared", "terrified", "bored", "disgusted",
-    "determined", "focused", "daydreaming", "pleasure face", "moaning"
+    "determined", "focused", "daydreaming", "pleasure face", "moaning",
+    "parted lips", "dreamy gaze", "dazed expression", "intense stare", "laughing",
+    "giggling", "playful smirk", "coy look", "yearning look", "breathless",
+    "heavy breathing", "rolling eyes", "biting lower lip", "licking lips", "lip bite",
+    "soft pout", "warm smile", "relaxed expression", "serene expression", "sultry gaze",
+    "naughty grin", "submissive look", "confident gaze", "teasing smile"
 ]
 
 POSITIVE_EXPRESSIONS = [
@@ -576,7 +627,8 @@ NEGATIVE_EXPRESSIONS = [
 
 HAIR_LENGTHS = [
     "Random", "None",
-    "very short hair", "short hair", "medium hair", "long hair",
+    "buzzcut", "very short hair", "short hair", "chin-length hair",
+    "shoulder-length hair", "medium hair", "mid-back hair", "long hair",
     "very long hair", "absurdly long hair"
 ]
 
@@ -587,7 +639,10 @@ COLORS = [
     "orange", "brown", "grey", "navy", "teal", "cyan", "magenta",
     "gold", "silver", "bronze", "copper", "chrome", "metallic gold", "metallic silver",
     "rose gold", "iridescent", "holographic", "neon pink", "neon blue", "neon green",
-    "transparent", "clear", "see-through"
+    "transparent", "clear", "see-through",
+    "burgundy", "emerald", "champagne", "coral", "lilac", "charcoal",
+    "olive", "ivory", "crimson", "cobalt blue", "baby pink", "pastel blue",
+    "lavender", "mint green", "peach", "maroon", "beige", "tan"
 ]
 
 # New: Cum options
@@ -599,7 +654,10 @@ CUM_OPTIONS = [
     "creampie", "cum dripping from pussy", "cum dripping from ass",
     "cum in pussy", "cum in ass", "cum on body", "messy cum",
     "multiple cumshots", "cum puddle", "cum string", "thick cum",
-    "fresh cum", "glowing cum", "excessive cum"
+    "fresh cum", "glowing cum", "excessive cum",
+    "cum on lips", "cum on chest", "cum on cleavage", "cum on nipples",
+    "cum on buttocks", "cum on feet", "cum on hands", "cum on glasses",
+    "cum on clothes", "overflowing creampie", "bukkake", "swallowing cum"
 ]
 
 # New: Solo NSFW actions
@@ -614,7 +672,12 @@ SOLO_NSFW = [
     "self groping", "squeezing own breasts", "playing with nipples",
     "panties wedged between pussy, looking over her shoulder",
     "peeing while squatted", "standing pee", "spread legs pee",
-    "orgasm", "squirting", "cumming", "ahegao from pleasure"
+    "orgasm", "squirting", "cumming", "ahegao from pleasure",
+    "teasing pussy", "pulling panties aside", "lifting skirt to flash",
+    "pinching own nipples", "grinding on pillow", "humping pillow",
+    "sucking own fingers", "licking dildo", "inserting two fingers",
+    "double penetration with toys", "riding sybian", "using wand vibrator",
+    "clitoral stimulation", "wet pussy close-up", "glistening arousal"
 ]
 
 _OLD_BASE_LOCATIONS = [
@@ -654,7 +717,13 @@ LIGHTING = [
     "god rays", "soft shadows", "hard shadows", "high contrast", "low key lighting",
     "high key lighting", "candlelight", "moonlight", "sunlight", "overcast",
     "warm lighting", "cool lighting", "colorful lighting", "pink lighting",
-    "purple lighting", "red lighting", "green neon", "blue neon"
+    "purple lighting", "red lighting", "green neon", "blue neon",
+    "venetian blind shadows", "ring light", "firelight", "fluorescent lighting",
+    "underwater caustics", "spotlight", "chiaroscuro", "sunset backlight",
+    "window light", "dappled sunlight", "overhead lighting", "underlighting",
+    "warm lamp light", "fairy lights", "streetlamp glow", "flash photography",
+    "direct sunlight", "diffused daylight", "silhouette lighting", "bioluminescent glow",
+    "amber glow", "cyberpunk neon", "softbox lighting", "bounce light"
 ]
 
 CAMERAS = [
@@ -663,7 +732,11 @@ CAMERAS = [
     "100mm macro", "telephoto lens", "fisheye lens",
     "shot on film", "35mm film", "medium format", "large format",
     "shallow depth of field", "deep depth of field", "bokeh",
-    "anamorphic lens", "vintage lens", "cinema camera"
+    "anamorphic lens", "vintage lens", "cinema camera",
+    "28mm lens", "135mm portrait lens", "200mm telephoto", "polaroid instant film",
+    "disposable camera", "smartphone candid", "kodak portra 400", "cinestill 800t",
+    "tilt-shift lens", "helios 44-2 swirly bokeh", "leica rangefinder", "polaroid sx-70",
+    "grainy 16mm film", "super 8 film", "digital mirrorless"
 ]
 
 CAMERA_ANGLES = [
@@ -671,7 +744,9 @@ CAMERA_ANGLES = [
     "eye level", "low angle", "high angle", "dutch angle", "bird's eye view",
     "worm's eye view", "from above", "from below", "over the shoulder",
     "pov", "first person view", "side view", "three-quarter view", "front view",
-    "rear view", "profile view"
+    "rear view", "profile view",
+    "ground level", "hip level", "chest level", "mirror reflection",
+    "doorway peeking", "angled from the side", "top-down flat lay", "tilted low angle"
 ]
 
 SHOT_FRAMING = [
@@ -679,14 +754,19 @@ SHOT_FRAMING = [
     "close-up", "extreme close-up", "medium shot", "medium close-up",
     "cowboy shot", "full body", "wide shot", "extreme wide shot",
     "portrait", "headshot", "upper body", "lower body", "feet focus",
-    "hands focus", "detail shot"
+    "hands focus", "detail shot",
+    "extreme long shot", "three-quarter shot", "chest-up", "waist-up",
+    "thigh-up", "knee-up", "over-the-shoulder close-up"
 ]
 
 COMPOSITIONS = [
     "Random", "None",
     "rule of thirds", "centered composition", "symmetrical", "leading lines",
     "frame within frame", "negative space", "dynamic composition",
-    "static composition", "diagonal composition", "triangular composition"
+    "static composition", "diagonal composition", "triangular composition",
+    "golden ratio", "off-center composition", "foreground framing", "depth layering",
+    "radial composition", "minimalist composition", "tightly framed", "silhouette composition",
+    "candid off-guard framing", "panoramic framing", "asymmetrical balance"
 ]
 
 # ---------------------------------------------------------------------------
@@ -2442,6 +2522,11 @@ VIEWER_RELATION = [
     "from viewer's POV",
     "reaching toward viewer",
     "beckoning viewer",
+    "glancing over shoulder at viewer",
+    "whispering to viewer",
+    "leaning toward camera",
+    "undressing for viewer",
+    "winking at viewer",
 ]
 
 TEASE_ACTIONS = [
@@ -2461,6 +2546,25 @@ TEASE_ACTIONS = [
     "grinding lightly",
     "self-touch over clothes",
     "clothed teasing",
+    "slipping strap off shoulder",
+    "pulling collar down",
+    "tugging hem of shirt",
+    "tracing collarbone",
+    "running fingers through hair",
+    "biting finger",
+    "sucking finger",
+    "unbuttoning top",
+    "unzipping slowly",
+    "peeking under shirt",
+    "pulling waistband down",
+    "adjusting stockings",
+    "crossing and uncrossing legs",
+    "swaying hips",
+    "resting chin on hand",
+    "lifting shirt slightly",
+    "exposing one shoulder",
+    "hugging knees",
+    "stretching arms overhead",
 ]
 
 SCENARIO_PRESETS = [
