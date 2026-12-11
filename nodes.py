@@ -4967,6 +4967,7 @@ class RealisticPromptMaster:
                     "image_5 (flux only)")
     FUNCTION = "generate_master"
     CATEGORY = "Realistic Prompt Generator"
+    OUTPUT_NODE = True
 
     def _apply_image_refs(self, positive, subjects, seed,
                           use_image_1, use_image_2, use_image_3, keep_face_hair,
@@ -5713,6 +5714,7 @@ class RealisticPromptReferenceEncode:
     RETURN_NAMES = ("conditioning",)
     FUNCTION = "encode"
     CATEGORY = "Realistic Prompt Generator"
+    OUTPUT_NODE = True
 
     def encode(self, clip, prompt, vl_megapixels=0.50, max_images_allowed=3, vae=None,
                image_1=None, image_2=None, image_3=None, image_4=None, image_5=None):
