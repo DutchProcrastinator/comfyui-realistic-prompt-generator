@@ -202,12 +202,7 @@
         1024,
         1024,
         1
-      ],
-      "widgets_values_named": {
-        "width": 1024,
-        "height": 1024,
-        "batch_size": 3
-      }
+      ]
     },
     {
       "id": 166,
@@ -241,11 +236,7 @@
       "widgets_values": [
         "PornMaster_flux2_klein_9b_turbo_fp8_V4.safetensors",
         "default"
-      ],
-      "widgets_values_named": {
-        "unet_name": "PornMaster_flux2_klein_9b_turbo_fp8_V4.safetensors",
-        "weight_dtype": "default"
-      }
+      ]
     },
     {
       "id": 99,
@@ -285,10 +276,7 @@
       ],
       "widgets_values": [
         "euler"
-      ],
-      "widgets_values_named": {
-        "sampler_name": "euler"
-      }
+      ]
     },
     {
       "id": 109,
@@ -330,12 +318,7 @@
         4,
         1024,
         1024
-      ],
-      "widgets_values_named": {
-        "steps": 4,
-        "width": 1024,
-        "height": 1024
-      }
+      ]
     },
     {
       "id": 105,
@@ -383,10 +366,7 @@
       ],
       "widgets_values": [
         "flux2-vae.safetensors"
-      ],
-      "widgets_values_named": {
-        "vae_name": "flux2-vae.safetensors"
-      }
+      ]
     },
     {
       "id": 102,
@@ -427,11 +407,7 @@
       "widgets_values": [
         0,
         "randomize"
-      ],
-      "widgets_values_named": {
-        "noise_seed": 457284223609506,
-        "control_after_generate": "randomize"
-      }
+      ]
     },
     {
       "id": 183,
@@ -466,12 +442,7 @@
         "qwen_3_8b_fp8mixed.safetensors",
         "flux2",
         "default"
-      ],
-      "widgets_values_named": {
-        "clip_name": "qwen_3_8b_fp8mixed.safetensors",
-        "type": "flux2",
-        "device": "default"
-      }
+      ]
     },
     {
       "id": 190,
@@ -506,8 +477,7 @@
           "links": []
         }
       ],
-      "widgets_values": [],
-      "widgets_values_named": {}
+      "widgets_values": []
     },
     {
       "id": 228,
@@ -540,10 +510,7 @@
       ],
       "widgets_values": [
         "ComfyUI"
-      ],
-      "widgets_values_named": {
-        "filename_prefix": "ComfyUI_Generator_"
-      }
+      ]
     },
     {
       "id": 250,
@@ -634,12 +601,7 @@
         "",
         0.5,
         3
-      ],
-      "widgets_values_named": {
-        "prompt": "",
-        "vl_megapixels": 0.5,
-        "max_images_allowed": 3
-      }
+      ]
     },
     {
       "id": 251,
@@ -815,52 +777,7 @@
         "None",
         "None",
         ""
-      ],
-      "widgets_values_named": {
-        "seed": 848911325689549,
-        "control_after_generate": "randomize",
-        "prompt_style": "flux",
-        "location": "Random",
-        "lighting": "Random",
-        "camera": "Random",
-        "use_break": false,
-        "style_preset": "photorealistic",
-        "source_bias": "photorealistic",
-        "scenario_preset": "None",
-        "scene_intensity": "None",
-        "location_pool": "all",
-        "shot_framing": "None",
-        "camera_angle": "None",
-        "composition": "None",
-        "scenario_solo": "None",
-        "scenario_solo_toys": "a woman kneeling upright on a bed lowering her hips down onto a thick sculpted dragon dildo standing upright on its wide flared base on the mattress, the sculpted shaft entering her vagina while the heavy base stays flat on the sheet between her knees, both hands resting on her thighs, viewed from a low front angle",
-        "scenario_straight": "None",
-        "scenario_lesbian": "None",
-        "scenario_lesbian_toys": "None",
-        "scenario_gay": "None",
-        "scenario_threesome": "None",
-        "scenario_foursome": "None",
-        "sex_act_solo": "anal beads",
-        "sex_act_straight": "None",
-        "sex_act_lesbian": "None",
-        "sex_act_gay": "None",
-        "sex_act_threesome": "None",
-        "sex_act_foursome": "None",
-        "sex_position": "None",
-        "subject_1_random": "obese",
-        "subject_2_random": "None",
-        "use_image_1": true,
-        "use_image_2": false,
-        "use_image_3": false,
-        "keep_face_hair": true,
-        "facial_reference": "bukkake",
-        "custom_reference_target": "None",
-        "custom_reference_target_2": "None",
-        "custom_reference_target_3": "None",
-        "custom_reference_target_4": "None",
-        "custom_reference_target_5": "None",
-        "extra_text": ""
-      }
+      ]
     },
     {
       "id": 252,
@@ -930,49 +847,7 @@
         "None",
         "None",
         ""
-      ],
-      "widgets_values_named": {
-        "seed": 429816135129405,
-        "control_after_generate": "randomize",
-        "prompt_style": "flux",
-        "age": "30",
-        "ethnicity": "Caucasian",
-        "body_type": "None",
-        "skin_texture": "None",
-        "breast_size": "gigantic breasts",
-        "breast_shape": "None",
-        "nipples": "None",
-        "hair_color": "None",
-        "hair_style": "None",
-        "eye_color": "None",
-        "clothing": "Random",
-        "clothing_color": "None",
-        "material": "Random",
-        "headwear": "None",
-        "shoes": "None",
-        "accessories": "None",
-        "pose": "None",
-        "hair_length": "None",
-        "face_shape": "None",
-        "expression": "None",
-        "expression_mode": "any",
-        "skin_sheen": "None",
-        "leg_feature": "None",
-        "butt_feature": "None",
-        "pubic_hair": "None",
-        "clothing_state": "None",
-        "clothing_fit": "None",
-        "extra_clothing_tags": "",
-        "intensity": "None",
-        "arousal": "None",
-        "viewer_relation": "None",
-        "tease_action": "None",
-        "lewd_focus": "None",
-        "genital_visibility": "None",
-        "solo_nsfw": "dildo in ass",
-        "cum": "None",
-        "custom_tags": ""
-      }
+      ]
     }
   ],
   "links": [

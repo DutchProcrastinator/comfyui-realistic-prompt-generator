@@ -280,6 +280,11 @@ class TestExampleWorkflows(unittest.TestCase):
                 wf = json.load(fh)
 
             for node in wf.get("nodes", []):
+                self.assertNotIn(
+                    "widgets_values_named",
+                    node,
+                    f"{fname}: node {node.get('id')} ({node.get('type')}) must not contain stale widgets_values_named",
+                )
                 node_type = node.get("type")
                 if node_type not in self.mod.NODE_CLASS_MAPPINGS:
                     continue
