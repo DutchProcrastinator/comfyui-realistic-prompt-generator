@@ -58,7 +58,7 @@ class _FakeVae:
 class TestPackageAndMappings(unittest.TestCase):
     def test_init_exports(self):
         mod = _load_init_module()
-        self.assertEqual(mod.WEB_DIRECTORY, "./web")
+        self.assertFalse(hasattr(mod, "WEB_DIRECTORY"))
         expected = {
             "RealisticPromptMaster",
             "RealisticPromptSubjectFemale",
