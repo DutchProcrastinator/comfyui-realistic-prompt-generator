@@ -1,14 +1,12 @@
 # HANDOFF.md
 
 ## Completed
-- Verified live in ComfyUI: Flux/Pony outputs, 5-slot reference scaling, and VRAM (~20 GB with 4 references).
-- Updated `Comfy-Org/ComfyUI-Manager` PR #3697 (`custom-node-list.json`, commit `77f143f`) description to mention `Realistic Reference Encode` and optional `IMAGE` overrides.
-- Added stdlib unit test suite in `tests/test_nodes.py` covering all 4 nodes (`python3 -m unittest discover -s tests -v`), and synced `TASKS.md` and `README.md` (`7219889`).
+- Removed the status orbs UI feature (`web/realistic_prompt_indicators.js`, `WEB_DIRECTORY` in `__init__.py`, `OUTPUT_NODE = True` in `nodes.py`, and the status orbs note in `README.md`).
+- Updated `TASKS.md` and verified all checks pass.
 
 ## Current State
-- `python3 -m unittest discover -s tests -v` (7 tests), `python3 -m py_compile __init__.py nodes.py`, and `NODE_CLASS_MAPPINGS` import check all pass.
-- Working tree is clean (`origin/main` is up to date).
-- Known bug: Status orbs in `web/realistic_prompt_indicators.js` do not render in the ComfyUI UI (deferred).
+- `python3 -m py_compile __init__.py nodes.py`, `NODE_CLASS_MAPPINGS` import check, and `python3 -m unittest discover -s tests -v` (8/8 tests) all pass.
+- Working tree committed and pushed to `origin/main`.
 
 ## Next Step
-- Investigate why status orbs do not render in the ComfyUI UI (`web/realistic_prompt_indicators.js`, `nodes.py`).
+- No pending tasks; ready for new work.

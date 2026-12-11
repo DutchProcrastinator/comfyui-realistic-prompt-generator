@@ -43,8 +43,6 @@ Ready-to-load example workflows are included in [`examples/flux_workflow.json`](
 4. **Pony mode:** Connect Master `positive_prompt` and `negative_prompt (pony only)` to your CLIP Text Encode nodes.
 5. **Flux / Edit mode with reference images:** Wire Master `positive_prompt` → `prompt`, `images_used (flux only)` → `max_images_allowed`, and `image_1`–`image_5 (flux only)` → `image_1`–`image_5` on **Realistic Reference Encode** (with `clip` and `vae`). No separate image-scale nodes are needed: the encoder downscales references itself (`vae_megapixels`, default 1.0 MP per image, snapped to `divisible_by`) and automatically shrinks each reference as more are active (`auto_total_megapixels`, default 2.0 MP shared, e.g. 1 MP each for 1–2 refs, 0.5 MP each for 4). Set your output size with an Empty Flux 2 Latent (e.g. 1024×1024).
 
-Live status orbs on **Realistic Master Prompt** and **Realistic Reference Encode** light up **green** for slots actively used during generation and **red** for inactive/skipped slots.
-
 ## Subject tips
 
 - Leave unused fields on **None** (no filler).
