@@ -7053,7 +7053,7 @@ class RealisticPromptReferenceEncode:
                 "clip": ("CLIP",),
                 "prompt": ("STRING", {"multiline": True, "dynamicPrompts": True}),
                 "vl_megapixels": ("FLOAT", {
-                    "default": 0.50,
+                    "default": 0.0,
                     "min": 0.0,
                     "max": 4.0,
                     "step": 0.01,
@@ -7083,7 +7083,7 @@ class RealisticPromptReferenceEncode:
     FUNCTION = "encode"
     CATEGORY = "Realistic Prompt Generator"
 
-    def encode(self, clip, prompt, vl_megapixels=0.50, max_images_allowed=3, vae=None,
+    def encode(self, clip, prompt, vl_megapixels=0.0, max_images_allowed=3, vae=None,
                image_1=None, image_2=None, image_3=None, image_4=None, image_5=None):
         import comfy.utils
         import node_helpers
